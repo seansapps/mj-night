@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Mahjong Night">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#0f4a37">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap" rel="stylesheet">
@@ -35,7 +35,7 @@ input,select{font-size:16px;min-height:44px;border-radius:10px;border:1px solid 
 </head>
 <body>
 <style>
-header{display:flex;align-items:center;gap:6px;padding:6px 10px;max-width:1000px;margin:0 auto}
+header{display:flex;align-items:center;gap:6px;padding:6px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));max-width:1000px;margin:0 auto}
 header .brand{font-weight:800;font-size:17px;letter-spacing:-.01em;display:flex;align-items:center;gap:6px}
 header .brand b{color:var(--brass)}
 header .sp{flex:1}
@@ -133,9 +133,11 @@ h2{font-size:20px;margin:0 0 10px}
 </style>
 
 <style>
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:grid;place-items:center;padding:12px}
-.sheet{background:#123d2f;border:1px solid var(--line);border-radius:16px;width:min(620px,100%);max-height:calc(100vh - 24px);overflow:auto;padding:16px;display:grid;gap:12px}
-.sheet .x{justify-self:end}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:grid;place-items:center;padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+.sheet{background:#123d2f;border:1px solid var(--line);border-radius:16px;width:min(620px,100%);max-height:calc(100vh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;padding:0 16px 16px;display:grid;gap:12px}
+.sheet>:first-child{margin-top:16px}
+.sheet .x{justify-self:end;position:sticky;top:0;z-index:3;margin-top:0;background:#1f5a45;box-shadow:0 6px 14px rgba(0,0,0,.35)}
+.sheet>.x:first-child{margin-top:10px}
 .res-h{font-size:26px;font-weight:800;line-height:1.1}
 .items{display:grid;gap:2px;font-size:14px}.items div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:3px 0}
 .xfer{display:grid;gap:4px}
