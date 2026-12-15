@@ -7,6 +7,11 @@
 <meta name="claude:search" content="A multiplayer Hong Kong style mahjong game played in the browser. Players create or join a table with a four-letter room code, and bots fill empty seats. It shows a green felt table with customizable tile designs, a live faan counter for your hand, and play-money settlement after every hand. Also known as mahjong online, HK mahjong, or a family mahjong room.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700&display=swap&text=%E4%B8%80%E4%BA%8C%E4%B8%89%E5%9B%9B%E4%BA%94%E5%85%AD%E4%B8%83%E5%85%AB%E4%B9%9D%E8%90%AC%E6%9D%B1%E5%8D%97%E8%A5%BF%E5%8C%97%E4%B8%AD%E7%99%BC%E6%A2%85%E8%98%AD%E8%8F%8A%E7%AB%B9%E6%98%A5%E5%A4%8F%E7%A7%8B%E5%86%AC" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&display=swap&text=%E4%B8%80%E4%BA%8C%E4%B8%89%E5%9B%9B%E4%BA%94%E5%85%AD%E4%B8%83%E5%85%AB%E4%B9%9D%E8%90%AC%E6%9D%B1%E5%8D%97%E8%A5%BF%E5%8C%97%E4%B8%AD%E7%99%BC%E6%A2%85%E8%98%AD%E8%8F%8A%E7%AB%B9%E6%98%A5%E5%A4%8F%E7%A7%8B%E5%86%AC" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Antique&display=swap&text=%E4%B8%80%E4%BA%8C%E4%B8%89%E5%9B%9B%E4%BA%94%E5%85%AD%E4%B8%83%E5%85%AB%E4%B9%9D%E8%90%AC%E6%9D%B1%E5%8D%97%E8%A5%BF%E5%8C%97%E4%B8%AD%E7%99%BC%E6%A2%85%E8%98%AD%E8%8F%8A%E7%AB%B9%E6%98%A5%E5%A4%8F%E7%A7%8B%E5%86%AC" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700&display=swap&text=%E4%B8%80%E4%BA%8C%E4%B8%89%E5%9B%9B%E4%BA%94%E5%85%AD%E4%B8%83%E5%85%AB%E4%B9%9D%E8%90%AC%E6%9D%B1%E5%8D%97%E8%A5%BF%E5%8C%97%E4%B8%AD%E7%99%BC%E6%A2%85%E8%98%AD%E8%8F%8A%E7%AB%B9%E6%98%A5%E5%A4%8F%E7%A7%8B%E5%86%AC" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@900&display=swap&text=%E4%B8%80%E4%BA%8C%E4%B8%89%E5%9B%9B%E4%BA%94%E5%85%AD%E4%B8%83%E5%85%AB%E4%B9%9D%E8%90%AC%E6%9D%B1%E5%8D%97%E8%A5%BF%E5%8C%97%E4%B8%AD%E7%99%BC%E6%A2%85%E8%98%AD%E8%8F%8A%E7%AB%B9%E6%98%A5%E5%A4%8F%E7%A7%8B%E5%86%AC" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--felt:#0f4a37;--felt2:#16614a;--ink:#f6f1e4;--mute:#b9cdbf;--red:#d9473b;--brass:#e8bd5a;--panel:rgba(0,0,0,.24);--line:rgba(255,255,255,.12);--tf:1;--tw:min(calc(56px * var(--tf)),max(21px,calc((100vw - 30px) / 14.8 * var(--tf))));--sw:max(17px,calc(var(--tw) * .6))}
 *{box-sizing:border-box;min-width:0}
@@ -59,6 +64,7 @@ h2{font-size:20px;margin:0 0 10px}
 .note{color:var(--mute);font-size:13px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2b0f0c;border:1px solid var(--red);padding:10px 16px;border-radius:12px;z-index:50;max-width:92vw}
 </style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="mjneon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3557" stop-opacity=".9"/><stop offset="1" stop-color="#0b0f1c" stop-opacity="0"/></linearGradient></defs></svg>
 <main id="app"><p class="note" style="padding:20px">Setting up the table…</p></main>
 
 <style>
@@ -129,7 +135,7 @@ h2{font-size:20px;margin:0 0 10px}
 .themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 .themes button{display:grid;gap:6px;padding:10px;min-height:0;justify-items:start;text-align:left}
 .themes button[aria-pressed=true]{outline:3px solid var(--brass)}
-.themes .row{gap:2px;--tw:30px}
+.themes .row{gap:2px;--tw:27px;flex-wrap:nowrap}
 .hist{width:100%;border-collapse:collapse;font-size:13px}.hist td,.hist th{padding:4px;border-bottom:1px solid var(--line);text-align:right}.hist td:first-child,.hist th:first-child{text-align:left}
 .rules h3{margin:12px 0 4px;font-size:15px;color:var(--brass)}
 .rules p,.rules li{font-size:14px;color:var(--mute)}
@@ -925,20 +931,26 @@ const NET = 'peer';
 
 // ---------------- appearance ----------------
 const THEMES = {
-  classic: { name: 'Classic ivory', face: '#fbf7ec', edge: '#1e6b47', ink: '#1a1a1a', red: '#c4271f', green: '#17804a', blue: '#1d4f9e', back: '#1e6b47', back2: '#2f9465' },
-  jade: { name: 'Imperial jade', face: '#e3f1e6', edge: '#0c4a30', ink: '#0c2a1b', red: '#b02a1e', green: '#0d6b3a', blue: '#0f4a72', back: '#0c4a30', back2: '#1b8358' },
-  bone: { name: 'Bone & walnut', face: '#f3ead7', edge: '#5b3a22', ink: '#24160c', red: '#b2301c', green: '#2f6e3b', blue: '#26457c', back: '#5b3a22', back2: '#80573a' },
-  sakura: { name: 'Sakura', face: '#fff3f5', edge: '#a2305a', ink: '#3b1d2a', red: '#d0396a', green: '#3d8c58', blue: '#4a5db3', back: '#a2305a', back2: '#cc5a86' },
-  midnight: { name: 'Midnight', face: '#222b3d', edge: '#090d16', ink: '#eef2ff', red: '#ff7088', green: '#55e39a', blue: '#70bcff', back: '#3a2b70', back2: '#5d48ad' }
+  classic: { name: 'Classic ivory', art: 'classic', font: "'Noto Serif TC','Songti TC','PMingLiU',serif", weight: 700, rx: 5,
+    face: '#fbf7ec', edge: '#1e6b47', ink: '#1a1a1a', red: '#c4271f', green: '#17804a', blue: '#1d4f9e', back: '#1e6b47', back2: '#2f9465' },
+  jade: { name: 'Jade calligraphy', art: 'brush', font: "'LXGW WenKai TC','Kaiti TC','STKaiti','KaiTi','BiauKai',serif", weight: 700, rx: 7,
+    face: '#eef4e8', edge: '#0c4a30', ink: '#13231a', red: '#b3261e', green: '#0e6b3c', blue: '#174d6b', back: '#0c4a30', back2: '#1b8358' },
+  bone: { name: 'Antique woodblock', art: 'engraved', font: "'Zen Antique','Noto Serif TC','Songti TC',serif", weight: 400, rx: 3,
+    face: '#efe2c4', edge: '#5b3a22', ink: '#2a1a0e', red: '#9e2a16', green: '#3b5d2a', blue: '#2a3a5c', back: '#5b3a22', back2: '#7d5333' },
+  sakura: { name: 'Sakura pop', art: 'blossom', font: "'Zen Maru Gothic','M PLUS Rounded 1c','Hiragino Maru Gothic ProN',sans-serif", weight: 700, rx: 9,
+    face: '#fff4f7', edge: '#d05a86', ink: '#5a2a40', red: '#e0457b', green: '#36a072', blue: '#6c7fd8', back: '#d05a86', back2: '#f29bbb' },
+  midnight: { name: 'Neon midnight', art: 'neon', font: "'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif", weight: 900, rx: 4,
+    face: '#121827', edge: '#05070d', ink: '#e8f0ff', red: '#ff4f7b', green: '#3cf5a0', blue: '#4fb8ff', back: '#24194f', back2: '#6a52d1' }
 };
 const FACES = { trad: 'Traditional', easy: 'Easy-read (numbers & words)' };
 const SIZES = { s: ['Small', 0.85], m: ['Medium', 1], l: ['Large', 1.25] };
 const prefs = Object.assign({ name: '', theme: 'classic', face: 'trad', labels: false, size: 'l', lastRoom: '' }, store.get('mj_prefs', {}));
 if (prefs.v !== 2) { prefs.size = 'l'; prefs.labels = false; prefs.v = 2; store.set('mj_prefs', prefs); }
+if (!THEMES[prefs.theme]) prefs.theme = 'classic';
 const savePrefs = () => store.set('mj_prefs', prefs);
 function applySize() { document.documentElement.style.setProperty('--tf', SIZES[prefs.size] ? SIZES[prefs.size][1] : 1); }
 
-const CJK = "'Songti TC','Songti SC','Noto Serif CJK TC','Noto Serif TC','PMingLiU','MingLiU',serif";
+const CJK = "'Noto Serif TC','Songti TC',serif";
 const NUMS = '一二三四五六七八九';
 const DOTS = {
   1: [[20, 26]], 2: [[20, 14], [20, 38]], 3: [[10, 12], [20, 26], [30, 40]], 4: [[12, 15], [28, 15], [12, 37], [28, 37]],
@@ -967,50 +979,110 @@ function dotColor(T, n, i) {
   if (n === 8) return T.blue;
   return [T.blue, T.red, T.green][Math.floor(i / 3)];
 }
-const txt = (x, y, size, fill, s, extra) => `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" text-anchor="middle" ${extra || ''}>${s}</text>`;
+const f1 = v => +v.toFixed(2);
+// text in the theme's own typeface; neon gets a glow halo
+function glyph(T, x, y, size, fill, s) {
+  const f = `font-family="${T.font}" font-weight="${T.weight}" text-anchor="middle"`;
+  const halo = T.art === 'neon' ? `<text x="${x}" y="${y}" font-size="${size}" ${f} fill="none" stroke="${fill}" stroke-width="3" opacity=".28">${s}</text>` : '';
+  const engrave = T.art === 'engraved' ? ` stroke="${fill}" stroke-width=".35"` : '';
+  return halo + `<text x="${x}" y="${y}" font-size="${size}" ${f} fill="${fill}"${engrave}>${s}</text>`;
+}
+function dotArt(T, x, y, r, c, n, i) {
+  switch (T.art) {
+    case 'brush': { // ensō: an open brush circle with a dab in the middle
+      const C = 2 * Math.PI * r * 0.72, rot = (i * 67 + n * 23) % 360;
+      return `<circle cx="${x}" cy="${y}" r="${f1(r * 0.72)}" fill="none" stroke="${c}" stroke-width="${f1(r * 0.5)}" stroke-linecap="round" stroke-dasharray="${f1(C * 0.84)} ${f1(C * 0.16)}" transform="rotate(${rot} ${x} ${y})"/><circle cx="${f1(x + r * 0.06)}" cy="${f1(y - r * 0.05)}" r="${f1(r * 0.2)}" fill="${c}"/>`;
+    }
+    case 'engraved':
+      return `<circle cx="${x}" cy="${y}" r="${f1(r * 0.92)}" fill="none" stroke="${T.ink}" stroke-width=".9"/><circle cx="${x}" cy="${y}" r="${f1(r * 0.6)}" fill="none" stroke="${c}" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="${f1(r * 0.22)}" fill="${T.ink}"/>` +
+        (n === 1 ? `<circle cx="${x}" cy="${y}" r="${f1(r * 0.78)}" fill="none" stroke="${T.ink}" stroke-width=".5" stroke-dasharray="1.2 1.2"/>` : '');
+    case 'blossom': {
+      let p = '';
+      for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + k * 2 * Math.PI / 5; p += `<circle cx="${f1(x + Math.cos(a) * r * 0.52)}" cy="${f1(y + Math.sin(a) * r * 0.52)}" r="${f1(r * 0.5)}" fill="${c}" opacity=".9"/>`; }
+      return p + `<circle cx="${x}" cy="${y}" r="${f1(r * 0.3)}" fill="#ffd24d"/>`;
+    }
+    case 'neon':
+      return `<circle cx="${x}" cy="${y}" r="${f1(r * 0.78)}" fill="none" stroke="${c}" stroke-width="${f1(Math.max(2.4, r * 0.55))}" opacity=".22"/><circle cx="${x}" cy="${y}" r="${f1(r * 0.78)}" fill="none" stroke="${c}" stroke-width="1.3"/><circle cx="${x}" cy="${y}" r="${f1(r * 0.2)}" fill="${c}"/>`;
+    default:
+      return `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x}" cy="${y}" r="${f1(r * 0.55)}" fill="${T.face}"/><circle cx="${x}" cy="${y}" r="${f1(r * 0.25)}" fill="${c}"/>` +
+        (n === 1 ? `<circle cx="${x}" cy="${y}" r="${f1(r * 0.8)}" fill="none" stroke="${T.green}" stroke-width="1.4"/>` : '');
+  }
+}
+function stickArt(T, x, y, h, c) {
+  const y1 = f1(y - h / 2), y2 = f1(y + h / 2);
+  switch (T.art) {
+    case 'brush': // tapered leaf-stalk
+      return `<path d="M${x} ${y1} Q${x + 3.4} ${y} ${x} ${y2} Q${x - 3.4} ${y} ${x} ${y1}Z" fill="${c}"/><path d="M${x - 2.2} ${y} L${x + 2.2} ${f1(y - 0.8)}" stroke="${T.face}" stroke-width=".9"/>`;
+    case 'engraved':
+      return `<rect x="${f1(x - 2.3)}" y="${y1}" width="4.6" height="${h}" rx="1" fill="none" stroke="${c}" stroke-width="1"/><line x1="${x}" y1="${f1(y1 + 1.5)}" x2="${x}" y2="${f1(y2 - 1.5)}" stroke="${T.ink}" stroke-width=".5"/><line x1="${f1(x - 2.3)}" y1="${y}" x2="${f1(x + 2.3)}" y2="${y}" stroke="${T.ink}" stroke-width=".8"/>`;
+    case 'blossom':
+      return `<rect x="${f1(x - 2.8)}" y="${y1}" width="5.6" height="${h}" rx="2.8" fill="${c}"/><rect x="${f1(x - 1.4)}" y="${f1(y1 + 1.5)}" width="1.2" height="${f1(h * 0.45)}" rx=".6" fill="#fff" opacity=".7"/>`;
+    case 'neon':
+      return `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${c}" stroke-width="4" stroke-linecap="round" opacity=".22"/><line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${c}" stroke-width="1.4" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="1.1" fill="${c}"/>`;
+    default:
+      return `<rect x="${f1(x - 2.4)}" y="${y1}" width="4.8" height="${h}" rx="2.4" fill="${c}"/><rect x="${f1(x - 2.8)}" y="${f1(y - 0.8)}" width="5.6" height="1.6" rx=".8" fill="${c}" opacity=".7"/><line x1="${x}" y1="${f1(y1 + 2)}" x2="${x}" y2="${f1(y2 - 2)}" stroke="${T.face}" stroke-width=".8" opacity=".6"/>`;
+  }
+}
+function birdArt(T) {
+  const g = T.green, r = T.red;
+  switch (T.art) {
+    case 'engraved':
+    case 'neon': {
+      const w = T.art === 'neon' ? 1.4 : 1, glow = T.art === 'neon' ? `<g opacity=".25" stroke-width="4">` : '';
+      const body = s => `<path d="M20 40 L10 50 M20 40 L30 50 M20 40 L20 50" stroke="${r}" fill="none" stroke-width="${s}"/><ellipse cx="20" cy="30" rx="8" ry="11" fill="none" stroke="${g}" stroke-width="${s}"/><circle cx="20" cy="15" r="5.5" fill="none" stroke="${g}" stroke-width="${s}"/><path d="M25 15 L29 16 L25 17" fill="none" stroke="${r}" stroke-width="${s}"/>`;
+      return (glow ? `<g opacity=".25">${body(4)}</g>` : '') + body(w) + `<circle cx="18.5" cy="14" r="1" fill="${T.ink}"/>`;
+    }
+    case 'blossom':
+      return `<ellipse cx="20" cy="31" rx="11" ry="12" fill="${T.green}"/><circle cx="20" cy="17" r="7" fill="${T.green}"/><path d="M26 17 L31 18.5 L26 20Z" fill="#ffb02e"/><circle cx="22" cy="16" r="1.4" fill="${T.ink}"/><circle cx="16" cy="20" r="1.8" fill="${T.red}" opacity=".6"/><path d="M12 31 Q20 38 28 31" stroke="#fff" stroke-width="1.4" fill="none"/><circle cx="20" cy="5" r="2.2" fill="${T.red}"/>`;
+    case 'brush':
+      return `<path d="M20 40 Q12 46 8 51 Q16 47 20 44 Q24 47 32 51 Q28 46 20 40Z" fill="${r}"/><path d="M20 19 Q30 24 28 34 Q26 42 20 42 Q13 41 12 32 Q11 23 20 19Z" fill="${g}"/><circle cx="21" cy="15" r="5" fill="${g}"/><path d="M25 14 L30 15.5 L25 17Z" fill="${r}"/><circle cx="20" cy="14" r="1.1" fill="${T.face}"/>`;
+    default:
+      return `<path d="M20 40 L9 50 L14 40 Z M20 40 L31 50 L26 40 Z" fill="${r}"/><ellipse cx="20" cy="30" rx="8" ry="11" fill="${g}"/><circle cx="20" cy="15" r="5.5" fill="${g}"/><path d="M20 13 L27 15 L20 17Z" fill="${r}"/><circle cx="18.5" cy="14" r="1.2" fill="${T.face}"/><path d="M14 27 Q20 35 26 27" stroke="${T.face}" stroke-width="1.3" fill="none"/>`;
+  }
+}
+function whiteDragon(T) {
+  const c = T.blue;
+  switch (T.art) {
+    case 'brush': return `<rect x="8" y="9" width="24" height="34" rx="3" fill="none" stroke="${c}" stroke-width="3.2" stroke-dasharray="70 6 30 4" stroke-linecap="round"/>`;
+    case 'engraved': return `<rect x="8" y="9" width="24" height="34" fill="none" stroke="${T.ink}" stroke-width="1.2"/><rect x="11" y="12" width="18" height="28" fill="none" stroke="${c}" stroke-width="1.6"/><rect x="14" y="15" width="12" height="22" fill="none" stroke="${T.ink}" stroke-width=".6"/>`;
+    case 'blossom': return `<rect x="8" y="9" width="24" height="34" rx="8" fill="none" stroke="${c}" stroke-width="3"/><circle cx="20" cy="26" r="3" fill="${T.red}" opacity=".5"/>`;
+    case 'neon': return `<rect x="9" y="10" width="22" height="32" rx="3" fill="none" stroke="${c}" stroke-width="5" opacity=".22"/><rect x="9" y="10" width="22" height="32" rx="3" fill="none" stroke="${c}" stroke-width="1.5"/>`;
+    default: return `<rect x="8" y="9" width="24" height="34" rx="2" fill="none" stroke="${c}" stroke-width="2.6"/><rect x="12" y="13" width="16" height="26" rx="1" fill="none" stroke="${c}" stroke-width="1"/>`;
+  }
+}
 function tradContent(t, T) {
   const s = t[0], n = +t.slice(1);
-  if (s === 'm') return txt(20, 22, 17, T.ink, NUMS[n - 1], `font-family="${CJK}" font-weight="700"`) + txt(20, 46, 19, T.red, '萬', `font-family="${CJK}" font-weight="700"`);
-  if (s === 'p') {
-    const r = DOTR[n];
-    return DOTS[n].map(([x, y], i) => {
-      const c = dotColor(T, n, i);
-      return `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x}" cy="${y}" r="${r * 0.55}" fill="${T.face}"/><circle cx="${x}" cy="${y}" r="${r * 0.25}" fill="${c}"/>` +
-        (n === 1 ? `<circle cx="${x}" cy="${y}" r="${r * 0.8}" fill="none" stroke="${T.green}" stroke-width="1.4"/>` : '');
-    }).join('');
-  }
+  if (s === 'm') return glyph(T, 20, 22, 17, T.ink, NUMS[n - 1]) + glyph(T, 20, 46, 19, T.red, '萬');
+  if (s === 'p') return DOTS[n].map(([x, y], i) => dotArt(T, x, y, DOTR[n], dotColor(T, n, i), n, i)).join('');
   if (s === 's') {
-    if (n === 1) return `<path d="M20 40 L9 50 L14 40 Z M20 40 L31 50 L26 40 Z" fill="${T.red}"/><ellipse cx="20" cy="30" rx="8" ry="11" fill="${T.green}"/><circle cx="20" cy="15" r="5.5" fill="${T.green}"/><path d="M20 13 L27 15 L20 17Z" fill="${T.red}"/><circle cx="18.5" cy="14" r="1.2" fill="${T.face}"/><path d="M14 27 Q20 35 26 27" stroke="${T.face}" stroke-width="1.3" fill="none"/>`;
+    if (n === 1) return birdArt(T);
     const [h, pos] = STICKS[n];
-    return pos.map(([x, y], i) => {
-      const c = (RED_STICK[n] || []).includes(i) ? T.red : T.green;
-      return `<rect x="${x - 2.4}" y="${y - h / 2}" width="4.8" height="${h}" rx="2.4" fill="${c}"/><rect x="${x - 2.8}" y="${y - 0.8}" width="5.6" height="1.6" rx=".8" fill="${c}" opacity=".7"/><line x1="${x}" y1="${y - h / 2 + 2}" x2="${x}" y2="${y + h / 2 - 2}" stroke="${T.face}" stroke-width=".8" opacity=".6"/>`;
-    }).join('');
+    return pos.map(([x, y], i) => stickArt(T, x, y, h, (RED_STICK[n] || []).includes(i) ? T.red : T.green)).join('');
   }
-  if (s === 'w') return txt(20, 36, 27, T.ink, '東南西北'[n - 1], `font-family="${CJK}" font-weight="700"`);
+  if (s === 'w') return glyph(T, 20, 36, 27, T.ink, '東南西北'[n - 1]);
   if (s === 'd') {
-    if (n === 1) return txt(20, 37, 29, T.red, '中', `font-family="${CJK}" font-weight="700"`);
-    if (n === 2) return txt(20, 37, 29, T.green, '發', `font-family="${CJK}" font-weight="700"`);
-    return `<rect x="8" y="9" width="24" height="34" rx="2" fill="none" stroke="${T.blue}" stroke-width="2.6"/><rect x="12" y="13" width="16" height="26" rx="1" fill="none" stroke="${T.blue}" stroke-width="1"/>`;
+    if (n === 1) return glyph(T, 20, 37, 29, T.red, '中');
+    if (n === 2) return glyph(T, 20, 37, 29, T.green, '發');
+    return whiteDragon(T);
   }
   const col = s === 'f' ? T.red : T.blue;
-  return txt(20, 36, 21, col, (s === 'f' ? '梅蘭菊竹' : '春夏秋冬')[n - 1], `font-family="${CJK}" font-weight="700"`);
+  return glyph(T, 20, 36, 21, col, (s === 'f' ? '梅蘭菊竹' : '春夏秋冬')[n - 1]);
 }
 function easyContent(t, T) {
   const s = t[0], n = +t.slice(1);
-  const F = 'font-family="Lexend,system-ui,sans-serif" font-weight="800"';
+  const txt = (x, y, size, fill, v) => `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" text-anchor="middle" font-family="Lexend,system-ui,sans-serif" font-weight="800">${v}</text>`;
   if ('mps'.includes(s)) {
     const col = { m: T.red, p: T.blue, s: T.green }[s];
-    return txt(20, 31, 28, col, n, F) + txt(20, 46, 9, T.ink, { m: 'CRAK', p: 'DOT', s: 'BAM' }[s], F);
+    return txt(20, 31, 28, col, n) + txt(20, 46, 9, T.ink, { m: 'CRAK', p: 'DOT', s: 'BAM' }[s]);
   }
-  if (s === 'w') return txt(20, 31, 28, T.ink, 'ESWN'[n - 1], F) + txt(20, 46, 8.5, T.ink, ['EAST', 'SOUTH', 'WEST', 'NORTH'][n - 1], F);
+  if (s === 'w') return txt(20, 31, 28, T.ink, 'ESWN'[n - 1]) + txt(20, 46, 8.5, T.ink, ['EAST', 'SOUTH', 'WEST', 'NORTH'][n - 1]);
   if (s === 'd') {
     const col = [T.red, T.green, T.blue][n - 1];
     const box = n === 3 ? `<rect x="11" y="8" width="18" height="22" rx="3" fill="none" stroke="${col}" stroke-width="2.6"/>` : `<rect x="11" y="8" width="18" height="22" rx="3" fill="${col}"/>`;
-    return box + txt(20, 45, 8.5, col, ['RED', 'GREEN', 'WHITE'][n - 1], F);
+    return box + txt(20, 45, 8.5, col, ['RED', 'GREEN', 'WHITE'][n - 1]);
   }
   const col = s === 'f' ? T.red : T.blue;
-  return txt(20, 31, 26, col, n, F) + txt(20, 46, 8, col, s === 'f' ? 'FLOWER' : 'SEASON', F);
+  return txt(20, 31, 26, col, n) + txt(20, 46, 8, col, s === 'f' ? 'FLOWER' : 'SEASON');
 }
 function cornerLabel(t) {
   const s = t[0], n = +t.slice(1);
@@ -1019,27 +1091,49 @@ function cornerLabel(t) {
   if (s === 'd') return ['R', 'G', 'Wh'][n - 1];
   return '';
 }
+function faceDecor(T) {
+  switch (T.art) {
+    case 'engraved': return `<rect x="2.6" y="2.6" width="34.8" height="46.8" rx="1.5" fill="none" stroke="${T.ink}" stroke-width=".5" opacity=".45"/>`;
+    case 'neon': return `<rect x="1.5" y="1.5" width="37" height="49" rx="${T.rx - 1}" fill="none" stroke="${T.blue}" stroke-width=".6" opacity=".35"/>`;
+    case 'blossom': return `<circle cx="35" cy="47" r="2.2" fill="${T.red}" opacity=".18"/><circle cx="31.5" cy="48.5" r="1.4" fill="${T.red}" opacity=".14"/>`;
+    case 'brush': return `<path d="M3 49 Q20 46.5 37 49" stroke="${T.green}" stroke-width=".7" fill="none" opacity=".35"/>`;
+    default: return '';
+  }
+}
+function backArt(T) {
+  const base = `<rect x=".5" y="2.5" width="39" height="53" rx="${T.rx}" fill="${T.edge}" opacity=".85"/><rect x=".5" y=".5" width="39" height="51" rx="${T.rx}" fill="${T.back}"/>`;
+  switch (T.art) {
+    case 'engraved': return base + `<path d="M6 10 Q20 7 34 11 M6 20 Q20 17 34 21 M6 30 Q20 28 34 31 M6 40 Q20 38 34 41" stroke="${T.back2}" stroke-width="1.6" fill="none"/>`;
+    case 'blossom': return base + `<rect x="5" y="5" width="30" height="42" rx="7" fill="${T.back2}"/><circle cx="20" cy="26" r="5" fill="#fff" opacity=".55"/>`;
+    case 'neon': return base + `<rect x="5" y="5" width="30" height="42" rx="3" fill="none" stroke="${T.back2}" stroke-width="1.4"/>`;
+    case 'brush': return base + `<rect x="5" y="5" width="30" height="42" rx="5" fill="${T.back2}"/><path d="M10 40 Q20 12 30 40" stroke="${T.back}" stroke-width="2" fill="none" opacity=".6"/>`;
+    default: return base + `<rect x="5" y="5" width="30" height="42" rx="3" fill="${T.back2}"/>`;
+  }
+}
 const svgCache = new Map();
 function tileSVG(t, back) {
   const T = THEMES[prefs.theme] || THEMES.classic;
   const key = prefs.theme + prefs.face + prefs.labels + (back ? 'BACK' : t);
   if (svgCache.has(key)) return svgCache.get(key);
   let inner;
-  if (back) inner = `<rect x=".5" y="2.5" width="39" height="53" rx="5" fill="${T.edge}" opacity=".8"/><rect x=".5" y=".5" width="39" height="51" rx="5" fill="${T.back}"/><rect x="5" y="5" width="30" height="42" rx="3" fill="${T.back2}"/>`;
+  if (back) inner = backArt(T);
   else {
     const easy = prefs.face === 'easy';
     let content = easy ? easyContent(t, T) : tradContent(t, T);
     const bonus = t[0] === 'f' || t[0] === 'x';
-    if (!easy && bonus) content += txt(7, 11, 9, T.ink, t.slice(1), 'font-family="Lexend,sans-serif" font-weight="800"');
+    const lab = `font-family="Lexend,sans-serif" font-weight="800"`;
+    if (!easy && bonus) content += `<text x="7" y="11" font-size="9" fill="${T.ink}" text-anchor="middle" ${lab}>${t.slice(1)}</text>`;
     else if (!easy && prefs.labels && cornerLabel(t)) {
-      content = `<g transform="translate(6,9) scale(.74)">${content}</g>` + `<text x="3.2" y="9.4" font-size="8.6" font-weight="800" fill="${T.ink}" opacity=".85" font-family="Lexend,sans-serif">${cornerLabel(t)}</text>`;
+      content = `<g transform="translate(6,9) scale(.74)">${content}</g><text x="3.2" y="9.4" font-size="8.6" fill="${T.ink}" opacity=".85" ${lab}>${cornerLabel(t)}</text>`;
     }
-    inner = `<rect x=".5" y="2.5" width="39" height="53" rx="5" fill="${T.edge}"/><rect x=".5" y=".5" width="39" height="51" rx="5" fill="${T.face}" stroke="rgba(0,0,0,.2)"/>${content}`;
+    const grad = T.art === 'neon' ? `<rect x=".5" y=".5" width="39" height="51" rx="${T.rx}" fill="url(#mjneon)"/>` : '';
+    inner = `<rect x=".5" y="2.5" width="39" height="53" rx="${T.rx}" fill="${T.edge}"/><rect x=".5" y=".5" width="39" height="51" rx="${T.rx}" fill="${T.face}" stroke="rgba(0,0,0,.2)"/>${grad}${faceDecor(T)}${content}`;
   }
   const svg = `<svg viewBox="0 0 40 56" aria-hidden="true">${inner}</svg>`;
   svgCache.set(key, svg);
   return svg;
 }
+
 function tileHTML(t, cls, attrs) {
   const label = t ? MJ.tileName(t) : 'Hidden tile';
   const tag = attrs && attrs.includes('data-act') ? 'button' : 'span';
@@ -1703,11 +1797,11 @@ function scoresHTML(st) {
     <tr><td><b>Totals</b></td>${st.balances.map(b => `<td class="money ${moneyCls(b)}"><b>${fmtMoney(b, true)}</b></td>`).join('')}</tr>${rows}</tbody></table></div>`;
 }
 function appearanceHTML() {
-  const sample = ['m3', 'p5', 's7', 'w1', 'd1', 'd3'];
+  const sample = ['m3', 'p5', 's1', 's6', 'd1'];
   const cur = prefs.theme;
   const themes = Object.entries(THEMES).map(([k, T]) => {
     prefs.theme = k;
-    const h = `<button data-act="theme" data-v="${k}" aria-pressed="${k === cur}"><b>${T.name}</b><span class="row">${sample.slice(0, 4).map(t => tileHTML(t)).join('')}</span></button>`;
+    const h = `<button data-act="theme" data-v="${k}" aria-pressed="${k === cur}"><b>${T.name}</b><span class="row">${sample.map(t => tileHTML(t)).join('')}</span></button>`;
     return h;
   }).join('');
   prefs.theme = cur;
