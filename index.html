@@ -430,6 +430,17 @@ const MJ = (() => {
 
   function log(st, msg) { const g = st.game; g.log.push(msg); if (g.log.length > 12) g.log.shift(); }
 
+  const isAuto = (st, s) => !!(st.seats[s] && (st.seats[s].bot || st.seats[s].auto));
+  // a player who left or went quiet: a bot plays their seat until they come back (or someone takes it)
+  function setAway(st, seat, away, left) {
+    const p = st.seats[seat];
+    if (!p || p.bot) return false;
+    if (!!p.auto === !!away && !left) return false;
+    if (away) { p.auto = true; if (left) p.left = true; }
+    else { delete p.auto; delete p.left; }
+    if (st.game && st.phase !== 'lobby') log(st, away ? p.name + (left ? ' left' : ' seems to be away') + ' — a bot is playing for them.' : p.name + ' is back.');
+    return true;
+  }
   function startGame(st) {
     for (let i = 0; i < 4; i++) if (!st.seats[i]) {
       const used = st.seats.filter(Boolean).map(s => s.name);
@@ -571,8 +582,18 @@ const MJ = (() => {
     switch (a.type) {
       case 'join': {
         const name = String(a.name || 'Player').slice(0, 18);
-        if (seat >= 0) { st.seats[seat].name = name; return {}; }
-        if (st.phase !== 'lobby') { st.spectators[pid] = name; return err('Game already started — you are watching.'); }
+        if (seat >= 0) { st.seats[seat].name = name; setAway(st, seat, false); return {}; }
+        if (st.phase !== 'lobby') {
+          // same name coming back from another device? give them their seat back
+          const mine = st.seats.findIndex(p => p && !p.bot && p.auto && p.name.toLowerCase() === name.toLowerCase());
+          if (mine >= 0) {
+            st.seats[mine] = { pid, name, bot: false };
+            if (st.game) log(st, name + ' is back.');
+            return {};
+          }
+          st.spectators[pid] = name;
+          return {};
+        }
         const free = st.seats.findIndex(s => !s);
         if (free < 0) { st.spectators[pid] = name; return err('Room is full — you are watching.'); }
         st.seats[free] = { pid, name, bot: false };
@@ -580,6 +601,19 @@ const MJ = (() => {
       }
       case 'leave': {
         if (st.phase === 'lobby' && seat >= 0 && !isHost) st.seats[seat] = null;
+        else if (seat >= 0 && !isHost && st.phase !== 'gameOver') { setAway(st, seat, true, true); }
+        delete st.spectators[pid];
+        return {};
+      }
+      case 'takeSeat': {
+        if (seat >= 0) return err('You already have a seat.');
+        if (st.phase === 'lobby') return err('Join from the lobby instead.');
+        const s = a.seat, p = st.seats[s];
+        if (!(s >= 0 && s < 4) || !p || !(p.bot || p.auto)) return err('That seat has a player.');
+        const name = String(a.name || st.spectators[pid] || 'Player').slice(0, 18);
+        st.seats[s] = { pid, name, bot: false };
+        delete st.spectators[pid];
+        if (st.game) log(st, name + ' took over ' + (p.bot ? p.name : p.name + "'s") + ' seat.');
         return {};
       }
       case 'kick': {
@@ -612,8 +646,8 @@ const MJ = (() => {
         if (!isHost) return err('Only the host can start.');
         if (st.phase !== 'lobby' && st.phase !== 'gameOver') return err('Already started.');
         if (st.phase === 'gameOver') {
-          // rematch keeps humans, removes bots
-          st.seats = st.seats.map(s => (s && !s.bot ? s : null));
+          // rematch keeps the humans who are still here
+          st.seats = st.seats.map(s => (s && !s.bot && !s.left ? { pid: s.pid, name: s.name, bot: false } : null));
         }
         startGame(st);
         return {};
@@ -632,7 +666,7 @@ const MJ = (() => {
       case 'toLobby': {
         if (!isHost) return err('Only the host can do that.');
         st.phase = 'lobby'; st.game = null; st.result = null;
-        st.seats = st.seats.map(s => (s && !s.bot ? s : null));
+        st.seats = st.seats.map(s => (s && !s.bot && !s.left ? { pid: s.pid, name: s.name, bot: false } : null));
         return {};
       }
       case 'takeover': {
@@ -857,7 +891,7 @@ const MJ = (() => {
     const g = st.game;
     if (g.stage === 'claim') {
       for (const s of Object.keys(g.claim.opts).map(Number)) {
-        if (!st.seats[s].bot || g.claim.resp[s]) continue;
+        if (!isAuto(st, s) || g.claim.resp[s]) continue;
         const o = g.claim.opts[s];
         const k = ki(g.claim.tile);
         const focus = suitFocus(g.hands[s]);
@@ -871,7 +905,7 @@ const MJ = (() => {
       }
       return null;
     }
-    if (g.stage === 'discard' && st.seats[g.turn].bot) {
+    if (g.stage === 'discard' && isAuto(st, g.turn)) {
       const s = g.turn;
       const o = selfOptions(st, s);
       if (o.win) return { seat: s, action: { type: 'selfWin' } };
@@ -933,7 +967,7 @@ const MJ = (() => {
 
   return {
     KIND, ki, tileName, sortTiles, isBonus, counts, decompositions, evaluate, shanten, points, TABLES,
-    newRoom, defaultSettings, act, playAct, seatOf, seatWind, nameOf, selfOptions, botAction, runBot, waitingOnBotsOnly,
+    newRoom, defaultSettings, act, setAway, isAuto, playAct, seatOf, seatWind, nameOf, selfOptions, botAction, runBot, waitingOnBotsOnly,
     bankedFaan, waits, handShanten, WIND_NAMES, startGame, rng
   };
 })();
@@ -1187,14 +1221,39 @@ const fmtPts = p => (Number.isInteger(p) ? String(p) : p.toFixed(2).replace(/0$/
 
 // ---------------- hosting (this browser runs the rules) ----------------
 // NET is 'db' (Claude artifact: shared database) or 'relay' (any website: messages via public MQTT servers)
+// ---- who is still here? (host only) ----
+const AWAY_MS = window.MJ_AWAY_MS || 45000;
+function markPresent(p) {
+  if (!host.st || !p) return;
+  host.seen[p] = Date.now();
+  const s = MJ.seatOf(host.st, p);
+  if (s >= 0 && host.st.seats[s].auto && !host.st.seats[s].left && MJ.setAway(host.st, s, false)) { host.st.v++; hostChanged(); }
+}
+function markGone(p) {
+  if (!host.st) return;
+  const s = MJ.seatOf(host.st, p);
+  if (s >= 0 && p !== pid && (host.st.phase === 'playing' || host.st.phase === 'roundEnd') && MJ.setAway(host.st, s, true)) { host.st.v++; hostChanged(); }
+}
+function checkAway() {
+  const st = host.st;
+  if (!st || app.mode !== 'online' || !(st.phase === 'playing' || st.phase === 'roundEnd')) return;
+  const now = Date.now();
+  st.seats.forEach((p, s) => {
+    if (!p || p.bot || p.auto || p.pid === pid) return;
+    if (!host.seen[p.pid]) { host.seen[p.pid] = now; return; }
+    if (now - host.seen[p.pid] > AWAY_MS) markGone(p.pid);
+  });
+}
 function hostApply(fromPid, action, seq) {
   const st = host.st;
+  if (fromPid !== pid) host.seen[fromPid] = Date.now();
   const r = MJ.act(st, fromPid, action) || {};
   st.acks[fromPid] = seq != null ? seq : (st.acks[fromPid] || 0) + 1;
   if (r.error) st.errors[fromPid] = { msg: r.error, seq: st.acks[fromPid] };
   st.v++;
   if (fromPid === pid) { app.seq = st.acks[pid]; if (r.error) toast(r.error); }
   hostChanged();
+  if (fromPid !== pid) markPresent(fromPid);
   return r;
 }
 function hostChanged() {
@@ -1241,6 +1300,9 @@ async function queueWrite() {
   if (host.dirty) queueWrite();
 }
 function becomeHost(st) {
+  host.seen = {};
+  clearInterval(host.awayTimer);
+  host.awayTimer = setInterval(checkAway, 5000);
   host.st = JSON.parse(JSON.stringify(st));
   host.st.hostId = pid;
   host.st.hostBeat = Date.now();
@@ -1257,13 +1319,18 @@ function becomeHost(st) {
     host.unsubIntents = typeof un === 'function' ? un : null;
     clearInterval(host.beat);
     host.beat = setInterval(() => { if (host.st) { host.st.hostBeat = Date.now(); queueWrite(); } }, 15000);
+    const unp = app.db.collection('rooms/' + app.code + '/pings').onSnapshot(qs => {
+      for (const d of (qs.docs || [])) { const m = d.data(); if (m && m.pid && Date.now() - (m.at || 0) < AWAY_MS) markPresent(m.pid); }
+    }, () => {});
+    host.unsubPings = typeof unp === 'function' ? unp : null;
     queueWrite();
   }
   scheduleBots();
 }
 function stepDown() {
   if (host.unsubIntents) host.unsubIntents();
-  clearInterval(host.beat); clearTimeout(host.botTimer);
+  if (host.unsubPings) { try { host.unsubPings(); } catch (e) {} host.unsubPings = null; }
+  clearInterval(host.beat); clearTimeout(host.botTimer); clearInterval(host.awayTimer);
   host.st = null; host.botTimer = null; host.unsubIntents = null;
 }
 
@@ -1356,8 +1423,10 @@ async function relayHost(code) {
     if (topic !== R.base + '/in' || !host.st || !m || typeof m.pid !== 'string') return;
     const p = m.pid.slice(0, 40);
     host.known.add(p);
+    if (m.type === 'bye') return markGone(p);
+    if (m.type === 'ping') return markPresent(p);
     if (m.type === 'intent' && m.action && (host.st.acks[p] || 0) < m.seq) hostApply(p, m.action, m.seq);
-    else relaySendTo(p);
+    else { relaySendTo(p); markPresent(p); }
   });
   relaySub(R.base + '/in');
 }
@@ -1399,6 +1468,15 @@ async function relayJoin(code) {
       : 'No room ' + code + ' found. Check the code, and make sure the host has the game open on screen.'), 15000);
   });
 }
+// players tell the host they're still here, and say goodbye when the page closes
+setInterval(() => {
+  if (app.mode !== 'online' || host.st || !app.code) return;
+  if (NET === 'relay') relayPub(R.base + '/in', { type: 'ping', pid });
+  else if (app.db) app.db.doc('rooms/' + app.code + '/pings/' + pid).set({ pid, at: Date.now() }).catch(() => {});
+}, 15000);
+window.addEventListener('pagehide', () => {
+  if (app.mode === 'online' && !host.st && NET === 'relay') relayPub(R.base + '/in', { type: 'bye', pid });
+});
 // keep the host's screen awake while hosting
 let wakeLock = null;
 async function keepAwake() {
@@ -1710,7 +1788,7 @@ function oppHTML(st, s, pos, area) {
   const melds = g ? g.melds[s].map(m => meldHTML(m, 'xs')).join('') : '';
   const flowers = g && g.flowers[s].length ? `<span class="meld fl">${g.flowers[s].map(t => tileHTML(t, 'xs')).join('')}</span>` : '';
   return `<div class="opp ${area} ${turn ? 'turn' : ''}" aria-label="${esc(p.name)}, ${pos}">
-    <div class="top">${seatTag(st, s)}<span class="nm">${esc(p.name)}</span><span class="arw" aria-hidden="true">${{ 'p-top': '▲', 'p-left side': '◀', 'p-right side': '▶' }[area] || ''}</span></div>
+    <div class="top">${seatTag(st, s)}<span class="nm">${esc(p.name)}</span>${p.auto ? '<span class="badge" title="A bot is playing this seat">bot</span>' : ''}<span class="arw" aria-hidden="true">${{ 'p-top': '▲', 'p-left side': '◀', 'p-right side': '▶' }[area] || ''}</span></div>
     <div class="top meta"><span class="note cnt"><i class="mini-back" aria-hidden="true"></i>${g ? g.hands[s].length : 0}</span><span class="money ${moneyCls(bal)}">${fmtMoney(bal, true)}</span></div>
     ${melds || flowers ? `<div class="ptiles">${melds}${flowers}</div>` : ''}
   </div>`;
@@ -1754,7 +1832,7 @@ function tableHTML(st) {
   const host_off = NET === 'db' && !isHost() && app.mode === 'online' && Date.now() - (st.hostBeat || 0) > 50000 && me >= 0;
   const info = `<div class="info"><span><b>${MJ.WIND_NAMES[st.round.prevailing]}</b> round</span><span>Hand <b>${st.round.handNo}</b>${st.round.streak ? ' · dealer repeat ' + st.round.streak : ''}</span><span>Wall <b>${g ? g.wall.length : 0}</b></span>
     <span>${esc(st.settings.currency)}${st.settings.perPoint}/pt · min ${st.settings.minFaan} faan</span>
-    <button data-act="scores" style="min-height:34px;font-size:13px;margin-left:auto">Scores</button>${isHost() ? '<button data-act="endGame" style="min-height:34px;font-size:13px">End game</button>' : ''}</div>`;
+    <button data-act="scores" style="min-height:34px;font-size:13px;margin-left:auto">Scores</button>${isHost() ? '<button data-act="endGame" style="min-height:34px;font-size:13px">End game</button>' : app.mode === 'online' ? '<button data-act="leaveGame" style="min-height:34px;font-size:13px">Leave</button>' : ''}</div>`;
   const arena = `<div class="arena">${oppHTML(st, R.across, 'across the table', 'p-top')}${oppHTML(st, R.left, 'on your left', 'p-left side')}${boardHTML(st, me)}${oppHTML(st, R.right, 'on your right', 'p-right side')}</div>`;
   const log = g ? `<div class="log" aria-live="polite">${g.log.slice(-2).map(esc).join(' · ')}</div>` : '';
   return `<section class="table">
@@ -1763,10 +1841,18 @@ function tableHTML(st) {
     ${host_off ? `<div class="banner"><span>The host's browser seems to be away. Anyone can pick up hosting and the game continues.</span><button class="gold" data-act="takeover">Take over hosting</button></div>` : ''}
     ${info}${arena}${log}
     ${actionBarHTML(st, me)}
-    ${me >= 0 ? mineHTML(st, me) : '<p class="note">You are watching this game.</p>'}
+    ${me >= 0 ? mineHTML(st, me) : watchHTML(st)}
   </section>`;
 }
 
+function watchHTML(st) {
+  const open = st.seats.map((p, i) => i).filter(i => st.seats[i] && (st.seats[i].bot || st.seats[i].auto));
+  if (st.phase === 'gameOver') return '<p class="note">This game is over. The host can start a rematch from the lobby.</p>';
+  if (!open.length) return '<div class="bar"><span class="msg">You are watching. Every seat has a player right now — a seat opens up if someone leaves.</span></div>';
+  return `<div class="bar you"><span class="msg">You are watching. Take over a seat to play:</span>
+    <div class="row">${open.map(i => `<button class="gold" data-act="takeSeat" data-seat="${i}" ${app.pending ? 'disabled' : ''}>${seatTag(st, i)} ${esc(st.seats[i].name)}${st.seats[i].bot ? '' : ' (bot playing)'} · ${fmtMoney(st.balances[i], true)}</button>`).join('')}</div>
+    <span class="note">You'll play that seat's tiles and carry on with its score. You can't see anyone's tiles until you sit down.</span></div>`;
+}
 function actionBarHTML(st, me) {
   const g = st.game;
   if (g && st.phase === 'roundEnd' && app.modal === 'hideResult') {
@@ -1889,7 +1975,8 @@ function renderModal() {
   const st = S();
   let html = '';
   const showResult = st && (st.phase === 'roundEnd' || st.phase === 'gameOver') && app.modal !== 'hideResult' && !app.modal;
-  if (app.modal === 'appearance') html = appearanceHTML();
+  if (app.modal === 'leaveConfirm') html = `<h2>Leave this game?</h2><p class="note">A bot will play your seat. Rejoin with the same name and code to take it back.</p><div class="row"><button class="primary" data-act="leaveYes">Leave game</button><button data-act="close">Stay</button></div>`;
+  else if (app.modal === 'appearance') html = appearanceHTML();
   else if (app.modal === 'rules') html = rulesHTML();
   else if (app.modal === 'scores' && st) html = scoresHTML(st);
   else if (showResult) html = st.phase === 'gameOver' ? gameOverHTML(st) : resultHTML(st);
@@ -2023,6 +2110,15 @@ document.addEventListener('click', e => {
       try { navigator.clipboard.writeText(st.code).then(() => toast('Code copied'), () => toast('Code: ' + st.code)); } catch (er) { toast('Code: ' + st.code); }
       return;
     }
+    case 'leaveGame': app.modal = 'leaveConfirm'; return render();
+    case 'leaveYes': {
+      app.modal = null;
+      if (NET === 'relay') relayPub(R.base + '/in', { type: 'intent', pid, seq: Math.max(app.seq, (st && st.acks[pid]) || 0) + 1, action: { type: 'leave' } });
+      else send({ type: 'leave' });
+      setTimeout(() => { cleanup(); render(); }, NET === 'relay' ? 400 : 1500);
+      return;
+    }
+    case 'takeSeat': return send({ type: 'takeSeat', seat: +b.dataset.seat, name: prefs.name });
     case 'leave': {
       if (st && st.phase === 'lobby') send({ type: 'leave' });
       if (app.mode === 'online' && isHost() && st.phase !== 'lobby' && st.phase !== 'gameOver') { toast('You are hosting — end the game first, or others will need to take over.'); }
