@@ -133,16 +133,23 @@ h2{font-size:20px;margin:0 0 10px}
 .hist{width:100%;border-collapse:collapse;font-size:13px}.hist td,.hist th{padding:4px;border-bottom:1px solid var(--line);text-align:right}.hist td:first-child,.hist th:first-child{text-align:left}
 .rules h3{margin:12px 0 4px;font-size:15px;color:var(--brass)}
 .rules p,.rules li{font-size:14px;color:var(--mute)}
+.rules p b{color:var(--ink)}
+.rxg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px}
+.rx{background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:6px;align-content:start}
+.rx p{margin:0;font-size:13px}
+.rxh{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.rxt{display:flex;flex-wrap:wrap;gap:6px 0}
+.tile.rt{width:min(24px,6.2vw)}
 </style>
 <style>
 .arena{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;grid-template-areas:"l t r" "b b b"}
 .p-left{grid-area:l}.p-top{grid-area:t}.p-right{grid-area:r}.bwrap{grid-area:b}
 @media (min-width:860px){.arena{grid-template-columns:minmax(0,1fr) minmax(0,560px) minmax(0,1fr);grid-template-areas:". t ." "l b r";align-items:center;gap:12px}}
-.board{position:relative;aspect-ratio:1;width:100%;max-width:560px;margin:6px auto 4px;container-type:inline-size;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.06),rgba(0,0,0,.14));border-radius:14px;box-shadow:inset 0 0 0 1px var(--line)}
-.stk{position:absolute;display:block}
-.stk::before{content:"";position:absolute;inset:7%;border-radius:.7cqw;background:var(--wb);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
-.stk.h2::before{box-shadow:0 .7cqw 0 var(--wb2),inset 0 0 0 1px rgba(255,255,255,.22);transform:translateY(-.35cqw)}
-.stk.h1::before{opacity:.8}
+.board{position:relative;aspect-ratio:1;width:100%;max-width:560px;margin:6px auto 4px;container-type:inline-size;isolation:isolate;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.06),rgba(0,0,0,.14));border-radius:14px;box-shadow:inset 0 0 0 1px var(--line)}
+.stk{position:absolute;display:block;--d:1.45cqw;--n:2}
+.stk.h1{--n:1}
+.stk::before{content:"";position:absolute;left:5%;right:5%;top:calc(5% - var(--n) * var(--d));bottom:calc(5% + var(--n) * var(--d));border-radius:.8cqw;background:linear-gradient(160deg,color-mix(in srgb,var(--wb) 70%,#fff),var(--wb) 45%,color-mix(in srgb,var(--wb) 80%,#000));box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);z-index:1}
+.stk::after{content:"";position:absolute;left:5%;right:5%;bottom:5%;height:calc(var(--n) * var(--d) + .8cqw);border-radius:0 0 .8cqw .8cqw;background:repeating-linear-gradient(to top,var(--iv) 0,var(--iv) calc(var(--d) * .55),var(--wb2) calc(var(--d) * .55),var(--wb2) var(--d));box-shadow:0 .6cqw .9cqw rgba(0,0,0,.45),inset 0 -1px 0 rgba(0,0,0,.25)}
 .stk.nx::before{outline:2px solid var(--brass);outline-offset:1px}
 .turnbar{position:absolute;background:var(--brass);border-radius:4px;box-shadow:0 0 8px var(--brass)}
 .turnbar.r0{left:9%;right:9%;bottom:-1.4%;height:.9%}.turnbar.r2{left:9%;right:9%;top:-1.4%;height:.9%}
@@ -926,7 +933,8 @@ const THEMES = {
 };
 const FACES = { trad: 'Traditional', easy: 'Easy-read (numbers & words)' };
 const SIZES = { s: ['Small', 0.85], m: ['Medium', 1], l: ['Large', 1.25] };
-const prefs = Object.assign({ name: '', theme: 'classic', face: 'trad', labels: true, size: 'm', lastRoom: '' }, store.get('mj_prefs', {}));
+const prefs = Object.assign({ name: '', theme: 'classic', face: 'trad', labels: false, size: 'l', lastRoom: '' }, store.get('mj_prefs', {}));
+if (prefs.v !== 2) { prefs.size = 'l'; prefs.labels = false; prefs.v = 2; store.set('mj_prefs', prefs); }
 const savePrefs = () => store.set('mj_prefs', prefs);
 function applySize() { document.documentElement.style.setProperty('--tf', SIZES[prefs.size] ? SIZES[prefs.size][1] : 1); }
 
@@ -1505,14 +1513,14 @@ function boardHTML(st, me) {
     else if (rel === 3) { x = 0; y = T + (17 - j) * L; w = T; h = L; }
     else if (rel === 2) { x = T + j * L; y = 0; w = L; h = T; }
     else { x = 100 - T; y = T + j * L; w = T; h = L; }
-    stacks += `<i class="stk h${left}${r === nextFront && st.phase === 'playing' ? ' nx' : ''}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;width:${w.toFixed(2)}%;height:${h.toFixed(2)}%"></i>`;
+    stacks += `<i class="stk h${left}${r === nextFront && st.phase === 'playing' ? ' nx' : ''}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;width:${w.toFixed(2)}%;height:${h.toFixed(2)}%;z-index:${Math.round(y + h) + 1}"></i>`;
   }
   const pile = (g.pile || []).filter(p => !p.claimed);
   const lastP = g.pile && g.pile.length ? g.pile[g.pile.length - 1] : null;
   const pileHTML = pile.map(p => tileHTML(p.t, p === lastP && st.phase === 'playing' ? 'last' : '')).join('');
   const turnRel = st.phase === 'playing' && g.stage === 'discard' ? (g.turn - base + 4) % 4 : -1;
   const Th = THEMES[prefs.theme] || THEMES.classic;
-  return `<div class="bwrap"><div class="board" style="--wb:${Th.back};--wb2:${Th.edge}" role="img" aria-label="Table: ${g.wall.length} tiles left in the wall, ${pile.length} discards">
+  return `<div class="bwrap"><div class="board" style="--wb:${Th.back};--wb2:${Th.back2};--iv:${prefs.theme === 'midnight' ? '#cfd6e6' : Th.face}" role="img" aria-label="Table: ${g.wall.length} tiles left in the wall, ${pile.length} discards">
     <div class="compass" aria-hidden="true"><span>${'東南西北'[st.round.prevailing]}</span><small>${g.wall.length} left · dice ${dice}</small></div>
     ${stacks}${turnRel >= 0 ? `<b class="turnbar r${turnRel}"></b>` : ''}
     <div class="center ${pile.length > 84 ? 'dense' : ''}">${pileHTML}</div>
@@ -1711,21 +1719,62 @@ function appearanceHTML() {
     <div class="set"><span>Tile size</span><div class="opts">${Object.entries(SIZES).map(([k, v]) => pill('size', k, v[0])).join('')}</div></div>
     <div class="row" style="gap:3px">${['m1', 'm5', 'm9', 'p1', 'p8', 's1', 's9', 'w3', 'd2', 'f1', 'x3'].map(t => tileHTML(t)).join('')}${tileHTML(null)}</div>`;
 }
+// ---------------- rules: example hands ----------------
+const RULE_EX = [
+  { f: 1, name: 'Common hand', why: 'Four chows (runs) plus any pair.', g: ['m1 m2 m3', 'p4 p5 p6', 's7 s8 s9', 'm6 m7 m8', 'p2 p2'], check: 'Common hand (all chows)' },
+  { f: 1, name: 'Dragon pung', why: 'Each pung or kong of a dragon. Shown: just the scoring set.', g: ['d1 d1 d1'], part: true },
+  { f: 1, name: 'Seat wind pung', why: 'A pung of your own seat wind — here, if you sit East.', g: ['w1 w1 w1'], part: true },
+  { f: 1, name: 'Prevailing wind pung', why: "A pung of the round's wind — East during the East round. East in the East round scores both: 2.", g: ['w1 w1 w1'], part: true },
+  { f: 1, name: 'Own flower / season', why: 'Each flower or season numbered like your seat (East 1, South 2, West 3, North 4). Shown for South.', g: ['f2', 'x2'], part: true },
+  { f: 1, name: 'Mixed terminals', why: 'Only 1s, 9s and honours, all in pungs. Adds to All pungs (3), so this hand is 4+.', g: ['m1 m1 m1', 'p9 p9 p9', 'w2 w2 w2', 'd3 d3 d3', 's1 s1'], check: 'Mixed terminals' },
+  { f: 2, name: 'Full set of flowers', why: 'All four flowers (or all four seasons). Replaces the 1 for your own flower in that set.', g: ['f1 f2 f3 f4'], part: true },
+  { f: 3, name: 'All pungs', why: 'Four pungs or kongs plus a pair, no chows, with at least one pung claimed from a discard (all four self-made is Four concealed pungs, 8).', g: ['m2 m2 m2', 'p5 p5 p5', 's8 s8 s8', 'w3 w3 w3', 'd2 d2'], check: 'All pungs', open: true },
+  { f: 3, name: 'Mixed one suit', why: 'One suit plus honours (winds/dragons). Here the red dragon pung adds 1 more.', g: ['s1 s2 s3', 's4 s5 s6', 's7 s7 s7', 'd1 d1 d1', 'w2 w2'], check: 'Mixed one suit' },
+  { f: 5, name: 'Small three dragons', why: 'Pungs of two dragons and a pair of the third. Counts instead of the separate dragon pungs.', g: ['d1 d1 d1', 'd2 d2 d2', 'd3 d3', 'm1 m2 m3', 'p4 p5 p6'], check: 'Small three dragons' },
+  { f: 6, name: 'Small four winds', why: 'Pungs of three winds and a pair of the fourth.', g: ['w1 w1 w1', 'w2 w2 w2', 'w3 w3 w3', 'w4 w4', 'm5 m6 m7'], check: 'Small four winds' },
+  { f: 7, name: 'Pure one suit', why: 'Every tile from a single suit, no honours.', g: ['p1 p2 p3', 'p3 p4 p5', 'p6 p7 p8', 'p9 p9 p9', 'p5 p5'], check: 'Pure one suit' },
+  { f: 8, name: 'Great three dragons', why: 'Pungs of all three dragons.', g: ['d1 d1 d1', 'd2 d2 d2', 'd3 d3 d3', 'm2 m3 m4', 's9 s9'], check: 'Great three dragons' },
+  { f: 8, name: 'Four concealed pungs', why: 'Four pungs you built yourself — none claimed from a discard. Counts instead of All pungs.', g: ['m3 m3 m3', 'p7 p7 p7', 's2 s2 s2', 'w4 w4 w4', 'm9 m9'], check: 'Four concealed pungs', self: true }
+];
+const LIMIT_EX = [
+  { name: 'Thirteen orphans', why: 'One of every 1, 9, wind and dragon, plus a second copy of any one of them.', g: ['m1 m9 p1 p9 s1 s9', 'w1 w2 w3 w4', 'd1 d2 d3', 'd1'], check: 'Thirteen orphans' },
+  { name: 'All honours', why: 'Only winds and dragons.', g: ['w1 w1 w1', 'w3 w3 w3', 'd1 d1 d1', 'd2 d2 d2', 'w4 w4'], check: 'All honours' },
+  { name: 'All terminals', why: 'Only 1s and 9s, all pungs.', g: ['m1 m1 m1', 'm9 m9 m9', 'p1 p1 p1', 's9 s9 s9', 'p9 p9'], check: 'All terminals' },
+  { name: 'Great four winds', why: 'Pungs of all four winds.', g: ['w1 w1 w1', 'w2 w2 w2', 'w3 w3 w3', 'w4 w4 w4', 'm5 m5'], check: 'Great four winds' },
+  { name: 'Nine gates', why: '1-1-1-2-3-4-5-6-7-8-9-9-9 of one suit, concealed, plus any tile of that suit.', g: ['m1 m1 m1 m2 m3 m4 m5 m6 m7 m8 m9 m9 m9', 'm5'], check: 'Nine gates' },
+  { name: 'All kongs', why: 'Four kongs plus a pair.', g: ['m4 m4 m4 m4', 'p8 p8 p8 p8', 's3 s3 s3 s3', 'd1 d1 d1 d1', 'w2 w2'], check: 'All kongs', kongs: true },
+  { name: 'All eight flowers', why: 'Collect every flower and season during the hand.', g: ['f1 f2 f3 f4', 'x1 x2 x3 x4'], part: true },
+  { name: "Heaven's blessing", why: "The dealer's first 14 tiles are already a winning hand." },
+  { name: "Earth's blessing", why: "Winning on the dealer's very first discard, before anyone has claimed anything." }
+];
+const exTiles = ex => (ex.g || []).map(grp => `<span class="meld">${grp.split(' ').map(t => tileHTML(t, 'rt')).join('')}</span>`).join('');
+
 function rulesHTML() {
   const s = (S() && S().settings) || MJ.defaultSettings();
-  return `<button class="x" data-act="close">Close</button><div class="rules"><h2>Hong Kong rules, quickly</h2>
-  <p>144 tiles: three suits (characters, dots, bamboo) 1–9, four winds, three dragons, and eight flowers/seasons. Flowers are set aside when drawn and replaced from the back of the wall.</p>
-  <p>Win with four sets (chow = run of 3 in one suit, pung = 3 alike, kong = 4 alike) plus a pair. Claim a discard to Pung/Kong from anyone, Chow only from the player on your left. Mahjong beats Pung beats Chow; if two players can win, the one next in turn takes it. Only legal moves are ever offered.</p>
-  <p>Dealer stays on a win or a draw; otherwise the deal passes. This table needs at least <b>${s.minFaan} faan</b> to win; hands are capped at <b>${s.maxFaan}</b>.</p>
-  <h3>Faan</h3><ul>
-  <li>1 — Self-drawn · Concealed hand · No flowers · Own flower/season (each) · Common hand (all chows) · Dragon pung (each) · Seat wind pung · Prevailing wind pung · Win on last tile · Win on kong replacement · Robbing a kong · Mixed terminals</li>
-  <li>2 — Full set of 4 flowers or 4 seasons</li>
-  <li>3 — All pungs · Mixed one suit (one suit + honours)</li>
-  <li>5 — Small three dragons · 6 — Small four winds</li>
-  <li>7 — Pure one suit · 8 — Great three dragons · Four concealed pungs</li>
-  <li>Limit — Thirteen orphans · All honours · All terminals · Great four winds · All kongs · Nine gates · All 8 flowers · Heaven's / Earth's blessing</li></ul>
-  <h3>Paying</h3><p>Points by faan (${s.table === 'full' ? 'full-spicy' : 'half-spicy'}): ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(f => f <= s.maxFaan).map(f => f + '→' + MJ.points(f, s)).join(', ')}. Win off a discard: ${s.payMode === 'full' ? 'the discarder pays all the points' : 'the discarder pays half, the other two a quarter each'}. Self-drawn: each other player pays half the points. Money = points × ${esc(s.currency)}${s.perPoint}.</p>
-  <p class="note">House rules vary a lot between families; this follows common Hong Kong old-style scoring.</p></div>`;
+  const lim = MJ.points(s.maxFaan, s);
+  const card = (ex, badge) => `<div class="rx"><div class="rxh"><b>${esc(ex.name)}</b><span class="badge ${badge === 'Limit' ? 'd' : ''}">${badge}</span></div>
+    ${ex.g ? `<div class="rxt">${exTiles(ex)}</div>` : ''}<p>${esc(ex.why)}</p></div>`;
+  const byF = [1, 2, 3, 5, 6, 7, 8].map(f => {
+    const list = RULE_EX.filter(e => e.f === f);
+    return `<h3>${f} faan</h3><div class="rxg">${list.map(e => card(e, '+' + f)).join('')}</div>`;
+  }).join('');
+  return `<button class="x" data-act="close">Close</button><div class="rules">
+  <h2>Hong Kong rules</h2>
+  <h3>Winning shape</h3>
+  <p>Four sets plus a pair. A <b>chow</b> is a run of three in one suit, a <b>pung</b> is three alike, and a <b>kong</b> is four alike (you draw a replacement tile).</p>
+  <div class="rxt"><span class="meld">${'m2 m3 m4'.split(' ').map(t => tileHTML(t, 'rt')).join('')}</span><span class="meld">${'p6 p6 p6'.split(' ').map(t => tileHTML(t, 'rt')).join('')}</span><span class="meld">${'s9 s9 s9 s9'.split(' ').map(t => tileHTML(t, 'rt')).join('')}</span><span class="meld">${'w2 w2'.split(' ').map(t => tileHTML(t, 'rt')).join('')}</span></div>
+  <p class="note">Chow · pung · kong · pair</p>
+  <p>Claim a discard for Pung or Kong from anyone, but Chow only from the player on your left. Mahjong beats Pung beats Chow; if two players can win on the same tile, the next in turn takes it. Flowers are set aside and replaced from the back of the wall. The dealer stays on a win or a draw. Only legal moves are ever offered.</p>
+  <p>This table: at least <b>${s.minFaan} faan</b> to win, capped at <b>${s.maxFaan}</b>.</p>
+  <h3>Bonuses for how you win (1 faan each)</h3>
+  <p><b>Self-drawn</b>: you draw the winning tile yourself. <b>Concealed hand</b>: you never claimed a discard (concealed kongs are fine). <b>No flowers</b>: you collected none. <b>Last tile</b>: you won on the final tile of the wall or the final discard. <b>Kong replacement</b>: the replacement tile after a kong wins. <b>Robbing a kong</b>: you win on the tile someone adds to their pung.</p>
+  ${byF}
+  <h2 style="margin-top:18px">Special high-value hands</h2>
+  <p>These are <b>limit hands</b>: worth the full ${s.maxFaan} faan no matter what else is in them (${fmtPts(lim)} points, ${fmtMoney(lim * s.perPoint)} off a discard at this table). Rare, and worth going for.</p>
+  <div class="rxg">${LIMIT_EX.map(e => card(e, 'Limit')).join('')}</div>
+  <h3>Paying</h3>
+  <p>Points by faan (${s.table === 'full' ? 'full-spicy' : 'half-spicy'}): ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].filter(f => f <= s.maxFaan).map(f => f + '→' + MJ.points(f, s)).join(', ')}. Win off a discard: ${s.payMode === 'full' ? 'the discarder pays all the points' : 'the discarder pays half, the other two a quarter each'}. Self-drawn: each other player pays half the points. Money = points × ${esc(s.currency)}${s.perPoint}.</p>
+  <p class="note">Faan add up: a hand can score several patterns at once. House rules vary between families; this follows common Hong Kong old-style scoring.</p></div>`;
 }
 
 // ---------------- events ----------------
