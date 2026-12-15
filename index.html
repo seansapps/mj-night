@@ -156,9 +156,27 @@ h2{font-size:20px;margin:0 0 10px}
 .tile.rt{width:min(24px,6.2vw)}
 </style>
 <style>
-.arena{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;grid-template-areas:"l t r" "b b b"}
-.p-left{grid-area:l}.p-top{grid-area:t}.p-right{grid-area:r}.bwrap{grid-area:b}
-@media (min-width:860px){.arena{grid-template-columns:minmax(0,1fr) minmax(0,560px) minmax(0,1fr);grid-template-areas:". t ." "l b r";align-items:center;gap:12px}}
+.arena{display:grid;grid-template-columns:minmax(0,var(--side)) minmax(0,560px) minmax(0,var(--side));grid-template-areas:". t ." "l b r";gap:8px;align-items:center;justify-content:center;--side:210px}
+.p-top{grid-area:t;justify-self:center;width:min(100%,360px)}.p-left{grid-area:l}.p-right{grid-area:r}.bwrap{grid-area:b;min-width:0}
+.opp .meta{justify-content:space-between}.opp .money{font-size:13px}
+.cnt{display:inline-flex;align-items:center;gap:4px}
+.mini-back{display:inline-block;width:9px;height:12px;border-radius:2px;background:var(--brass);opacity:.6}
+.opp .ptiles .meld{margin-right:4px}
+@media (max-width:760px){
+ .arena{--side:56px;gap:4px;grid-template-columns:56px minmax(0,1fr) 56px}
+ .opp.side{padding:6px 3px;justify-items:center;text-align:center;gap:6px}
+ .opp.side .top{flex-direction:column;gap:4px}
+ .opp.side .nm{flex:none;writing-mode:vertical-rl;max-height:96px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+ .opp.side .money{font-size:11px;letter-spacing:-.02em}
+ .opp.side .ptiles{flex-direction:column;align-items:center;gap:4px}
+ .opp.side .ptiles .meld{margin:0;gap:0}
+ .opp.side .tile.xs{width:12px}
+ .opp.side .meld.fl{flex-wrap:wrap;justify-content:center;max-width:50px}
+ .board .center .tile{width:7.2cqw}.board .center.dense .tile{width:6cqw}
+}
+.yours{display:grid;gap:4px}
+.all summary{cursor:pointer;color:var(--brass);font-weight:600;min-height:32px}
+.all .yours{margin-top:8px}
 .board{position:relative;aspect-ratio:1;width:100%;max-width:560px;margin:6px auto 4px;container-type:inline-size;isolation:isolate;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.06),rgba(0,0,0,.14));border-radius:14px;box-shadow:inset 0 0 0 1px var(--line)}
 .stk{position:absolute;display:block;--d:1.45cqw;--n:2}
 .stk.h1{--n:1}
@@ -1552,8 +1570,57 @@ function readName() {
   const el = $('#nm');
   const name = (el ? el.value : prefs.name).trim().slice(0, 18);
   if (!name) { toast('Enter your name first.'); if (el) el.focus(); return ''; }
+  const changed = prefs.name !== name;
   prefs.name = name; savePrefs();
+  if (changed) prefsSync();
   return name;
+}
+// ---------------- durable tile style ----------------
+// saved on this device, and (on the website) also kept under your player name so it follows you to
+// another browser, the home-screen app, or a new phone
+const STYLE_KEYS = ['theme', 'face', 'labels', 'size'];
+let prefsPushTimer = null;
+function stylePrefsChanged() {
+  prefs.styleAt = Date.now();
+  savePrefs();
+  clearTimeout(prefsPushTimer);
+  prefsPushTimer = setTimeout(prefsSync, 1200);
+}
+async function prefsTopic() {
+  if (!prefs.name || !(window.crypto && crypto.subtle)) return null;
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mahjongnight|' + prefs.name.trim().toLowerCase()));
+  return 'mahjongnight/v1/prefs/' + [...new Uint8Array(d)].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function prefsSync() {
+  if (NET !== 'relay') return;
+  let topic;
+  try { topic = await prefsTopic(); if (!topic) return; await loadMqtt(); } catch (e) { return; }
+  let remoteAt = -1;
+  const clients = BROKERS.map(url => {
+    const c = mqtt.connect(url, { clientId: 'mjp_' + Math.random().toString(36).slice(2, 10), clean: true, reconnectPeriod: 0, connectTimeout: 8000 });
+    c.on('connect', () => c.subscribe(topic, { qos: 1 }));
+    c.on('message', (t, p) => {
+      let m; try { m = JSON.parse(dec.decode(p)); } catch (e) { return; }
+      if (!m || typeof m.styleAt !== 'number') return;
+      remoteAt = Math.max(remoteAt, m.styleAt);
+      if (m.styleAt > (prefs.styleAt || 0)) {
+        for (const k of STYLE_KEYS) if (m[k] != null) prefs[k] = m[k];
+        if (!THEMES[prefs.theme]) prefs.theme = 'classic';
+        if (!SIZES[prefs.size]) prefs.size = 'l';
+        prefs.styleAt = m.styleAt; savePrefs(); render();
+      }
+    });
+    c.on('error', () => {});
+    return c;
+  });
+  // after reading what's stored, publish ours if it's newer
+  setTimeout(() => {
+    if ((prefs.styleAt || 0) > remoteAt) {
+      const body = JSON.stringify({ theme: prefs.theme, face: prefs.face, labels: prefs.labels, size: prefs.size, styleAt: prefs.styleAt || 0 });
+      for (const c of clients) if (c.connected) c.publish(topic, body, { qos: 1, retain: true });
+    }
+    setTimeout(() => clients.forEach(c => { try { c.end(); } catch (e) {} }), 1500);
+  }, 3000);
 }
 
 // ---------------- render ----------------
@@ -1644,11 +1711,12 @@ function oppHTML(st, s, pos, area) {
   const g = st.game, p = st.seats[s];
   const turn = g && g.stage === 'discard' && g.turn === s && st.phase === 'playing';
   const bal = st.balances[s];
-  const arrow = { Left: '◀', Across: '▲', Right: '▶' }[pos];
-  return `<div class="opp ${area} ${turn ? 'turn' : ''}">
-    <div class="top">${seatTag(st, s)}<span class="nm">${esc(p.name)}</span><span class="note" aria-label="${pos}">${arrow}</span></div>
-    <div class="top"><span class="note" title="${pos}">${g ? g.hands[s].length : 0} tiles</span><span class="money ${moneyCls(bal)}" style="margin-left:auto;font-size:13px">${fmtMoney(bal, true)}</span></div>
-    ${g && (g.melds[s].length || g.flowers[s].length) ? `<div class="ptiles">${g.melds[s].map(m => meldHTML(m, 'xs')).join('')}${g.flowers[s].map(t => tileHTML(t, 'xs')).join('')}</div>` : ''}
+  const melds = g ? g.melds[s].map(m => meldHTML(m, 'xs')).join('') : '';
+  const flowers = g && g.flowers[s].length ? `<span class="meld fl">${g.flowers[s].map(t => tileHTML(t, 'xs')).join('')}</span>` : '';
+  return `<div class="opp ${area} ${turn ? 'turn' : ''}" aria-label="${esc(p.name)}, ${pos}">
+    <div class="top">${seatTag(st, s)}<span class="nm">${esc(p.name)}</span></div>
+    <div class="top meta"><span class="note cnt"><i class="mini-back" aria-hidden="true"></i>${g ? g.hands[s].length : 0}</span><span class="money ${moneyCls(bal)}">${fmtMoney(bal, true)}</span></div>
+    ${melds || flowers ? `<div class="ptiles">${melds}${flowers}</div>` : ''}
   </div>`;
 }
 const ringSide = s => (4 - s) % 4;
@@ -1682,7 +1750,7 @@ function boardHTML(st, me) {
   return `<div class="bwrap"><div class="board" style="--wb:${Th.back};--wb2:${Th.back2};--iv:${prefs.theme === 'midnight' ? '#cfd6e6' : Th.face}" role="img" aria-label="Table: ${g.wall.length} tiles left in the wall, ${pile.length} discards">
     <div class="compass" aria-hidden="true"><span>${'東南西北'[st.round.prevailing]}</span><small>${g.wall.length} left · dice ${dice}</small></div>
     ${stacks}${turnRel >= 0 ? `<b class="turnbar r${turnRel}"></b>` : ''}
-    <div class="center ${pile.length > 84 ? 'dense' : ''}">${pileHTML}</div>
+    <div class="center ${pile.length > 60 ? 'dense' : ''}">${pileHTML}</div>
   </div></div>`;
 }
 function tableHTML(st) {
@@ -1691,7 +1759,7 @@ function tableHTML(st) {
   const info = `<div class="info"><span><b>${MJ.WIND_NAMES[st.round.prevailing]}</b> round</span><span>Hand <b>${st.round.handNo}</b>${st.round.streak ? ' · dealer repeat ' + st.round.streak : ''}</span><span>Wall <b>${g ? g.wall.length : 0}</b></span>
     <span>${esc(st.settings.currency)}${st.settings.perPoint}/pt · min ${st.settings.minFaan} faan</span>
     <button data-act="scores" style="min-height:34px;font-size:13px;margin-left:auto">Scores</button>${isHost() ? '<button data-act="endGame" style="min-height:34px;font-size:13px">End game</button>' : ''}</div>`;
-  const arena = `<div class="arena">${oppHTML(st, R.left, 'Left', 'p-left')}${oppHTML(st, R.across, 'Across', 'p-top')}${oppHTML(st, R.right, 'Right', 'p-right')}${boardHTML(st, me)}</div>`;
+  const arena = `<div class="arena">${oppHTML(st, R.across, 'across the table', 'p-top')}${oppHTML(st, R.left, 'on your left', 'p-left side')}${boardHTML(st, me)}${oppHTML(st, R.right, 'on your right', 'p-right side')}</div>`;
   const log = g ? `<div class="log" aria-live="polite">${g.log.slice(-2).map(esc).join(' · ')}</div>` : '';
   return `<section class="table">
     ${NET === 'relay' && app.mode === 'online' && !isHost() && (app.hostOnline === false || app.relayOk === false) ? `<div class="banner"><span>${app.relayOk === false ? 'Reconnecting…' : 'The host has stepped away — the game continues when they reopen it.'}</span></div>` : ''}
@@ -1705,6 +1773,9 @@ function tableHTML(st) {
 
 function actionBarHTML(st, me) {
   const g = st.game;
+  if (g && st.phase === 'roundEnd' && app.modal === 'hideResult') {
+    return `<div class="bar you"><span class="msg">Hand over — take a look at the table.</span><div class="row"><button class="gold" data-act="showResult">Show result</button>${me >= 0 ? `<button class="primary" data-act="next" ${app.pending ? 'disabled' : ''}>Deal next hand</button>` : ''}</div></div>`;
+  }
   if (!g || st.phase !== 'playing' || me < 0) return '';
   const busy = !!app.pending;
   if (g.stage === 'claim' && g.claim) {
@@ -1843,10 +1914,15 @@ function resultHTML(st) {
       <div class="items">${r.items.map(i => `<div><span>${esc(i[0])}</span><b>${i[1]}</b></div>`).join('')}${r.limits.map(l => `<div><span>${esc(l)}</span><b>Limit</b></div>`).join('')}
       <div><span><b>Total${r.capped ? ' (capped at ' + st.settings.maxFaan + ')' : ''}</b></span><b>${r.faan} faan = ${fmtPts(r.points)} pts</b></div></div>`;
   }
+  const g = st.game;
+  const handOf = s => g ? `<div class="row" style="gap:4px">${g.melds[s].map(m => meldHTML(m, 'sm')).join('')}${g.hands[s].every(t => t !== '?') ? g.hands[s].map(t => tileHTML(t, 'sm')).join('') : ''}${g.flowers[s].map(t => tileHTML(t, 'xs')).join('')}</div>` : '';
+  const mine = me >= 0 && g && (r.draw || r.winner !== me) ? `<div class="yours"><span class="note">Your hand</span>${handOf(me)}</div>` : '';
+  const others = g ? [0, 1, 2, 3].filter(s => s !== me && (r.draw || s !== r.winner)) : [];
+  const everyone = others.length && others.every(s => g.hands[s].every(t => t !== '?')) ? `<details class="all"><summary>Everyone's hands</summary>${others.map(s => `<div class="yours"><span class="note">${esc(MJ.nameOf(st, s))}</span>${handOf(s)}</div>`).join('')}</details>` : '';
   const xfer = st.seats.map((p, i) => `<div><span>${esc(p.name)}${i === me ? ' (you)' : ''}</span><span class="money ${moneyCls(r.deltas[i])}">${r.deltas[i] ? fmtMoney(r.deltas[i], true) : '—'}</span><span class="money ${moneyCls(st.balances[i])}">${fmtMoney(st.balances[i], true)}</span></div>`).join('');
-  return `<div class="res-h">${head}</div>${detail}
+  return `<div class="res-h">${head}</div>${detail}${mine}${everyone}
     <div class="xfer"><div class="note"><span>Player</span><span>This hand</span><span>Total</span></div>${xfer}</div>
-    <div class="row">${me >= 0 ? `<button class="primary" data-act="next" ${busy ? 'disabled' : ''}>Deal next hand</button>` : '<span class="note">Waiting for the next deal…</span>'}<button data-act="peek">View table</button>${isHost() ? '<button data-act="endGame">End game</button>' : ''}</div>`;
+    <div class="row">${me >= 0 ? `<button class="primary" data-act="next" ${busy ? 'disabled' : ''}>Deal next hand</button>` : '<span class="note">Waiting for the next deal…</span>'}<button data-act="peek">Look at the table</button>${isHost() ? '<button data-act="endGame">End game</button>' : ''}</div>`;
 }
 function gameOverHTML(st) {
   const order = [0, 1, 2, 3].sort((a, b) => st.balances[b] - st.balances[a]);
@@ -1980,13 +2056,14 @@ document.addEventListener('click', e => {
     case 'kong': app.sel = null; return send({ type: 'kong', t: b.dataset.t });
     case 'claim': return send({ type: 'claim', claim: b.dataset.c, k: b.dataset.k != null ? +b.dataset.k : undefined });
     case 'appearance': case 'rules': case 'scores': app.modal = act; return render();
-    case 'peek': app.modal = 'hideResult'; render(); toast('Tap anywhere on the table to bring the result back.'); return;
+    case 'peek': app.modal = 'hideResult'; return render();
+    case 'showResult': app.modal = null; return render();
     case 'close': app.modal = null; return render();
-    case 'theme': prefs.theme = b.dataset.v; savePrefs(); return render();
+    case 'theme': prefs.theme = b.dataset.v; stylePrefsChanged(); return render();
     case 'pref': {
       const k = b.dataset.k; let v = b.dataset.v;
       if (k === 'labels') v = v === 'true';
-      prefs[k] = v; savePrefs(); return render();
+      prefs[k] = v; stylePrefsChanged(); return render();
     }
   }
 });
@@ -1998,15 +2075,13 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.id === 'code') joinRoom(e.target.value);
   if (e.key === 'Escape' && app.modal) { app.modal = null; render(); }
 });
-// result sheet comes back after "View table" when the board is tapped
-document.addEventListener('pointerdown', e => {
-  if (app.modal === 'hideResult' && !e.target.closest('header') && !e.target.closest('[data-act]')) { app.modal = null; setTimeout(render, 0); }
-});
 setInterval(() => { const st = S(); if (st && !isHost() && app.mode === 'online' && st.phase !== 'lobby') render(); }, 30000);
 
 render();
 (async () => {
   if (NET === 'db') { try { if (window.claude && window.claude.use) window.claude.use('ui'); } catch (e) {} }
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  if (prefs.name) prefsSync();
   app.db = await getDb();
   app.dbReady = true;
   if (!app.mode) render();
