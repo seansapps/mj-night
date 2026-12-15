@@ -1,0 +1,1809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mahjong Night</title>
+<meta name="claude:search" content="A multiplayer Hong Kong style mahjong game played in the browser. Players create or join a table with a four-letter room code, and bots fill empty seats. It shows a green felt table with customizable tile designs, a live faan counter for your hand, and play-money settlement after every hand. Also known as mahjong online, HK mahjong, or a family mahjong room.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--felt:#0f4a37;--felt2:#16614a;--ink:#f6f1e4;--mute:#b9cdbf;--red:#d9473b;--brass:#e8bd5a;--panel:rgba(0,0,0,.24);--line:rgba(255,255,255,.12);--tf:1;--tw:min(calc(56px * var(--tf)),max(21px,calc((100vw - 30px) / 14.8 * var(--tf))));--sw:max(17px,calc(var(--tw) * .6))}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 90% at 50% 35%,var(--felt2),var(--felt) 60%,#0a3527);background-attachment:fixed;color:var(--ink);font:15px/1.45 Lexend,system-ui,sans-serif;min-height:100vh;overflow-x:clip;padding-top:env(safe-area-inset-top)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 14px;background:rgba(255,255,255,.12);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.primary{background:var(--red);color:#fff}.gold{background:var(--brass);color:#2a1d05}
+input,select{font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.28);padding:0 12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:6px;padding:6px 10px;max-width:1000px;margin:0 auto}
+header .brand{font-weight:800;font-size:17px;letter-spacing:-.01em;display:flex;align-items:center;gap:6px}
+header .brand b{color:var(--brass)}
+header .sp{flex:1}
+header button{min-height:38px;padding:0 10px;font-size:14px}
+#roomchip{font-size:13px;color:var(--mute)}
+</style>
+<header>
+  <div class="brand"><span aria-hidden="true">🀄︎</span>Mahjong <b>Night</b></div>
+  <span id="roomchip"></span>
+  <span class="sp"></span>
+  <button data-act="appearance" aria-label="Tile appearance">Tiles</button>
+  <button data-act="rules" aria-label="Rules and scoring">Rules</button>
+  <claude-people></claude-people>
+  <claude-share></claude-share>
+</header>
+
+<style>
+#app{max-width:1000px;margin:0 auto;padding:0 10px calc(16px + env(safe-area-inset-bottom))}
+.tile{display:inline-block;width:var(--tw);line-height:0;border:0;background:none;padding:0;min-height:0;border-radius:4px;flex:none;transition:transform .12s}
+.tile svg{width:100%;height:auto;display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.tile.sm{width:var(--sw)}
+.tile.xs{width:max(15px,calc(var(--sw) * .78))}
+.tile.lg{width:calc(var(--tw) * 1.35)}
+.tile.sel{transform:translateY(-12px)}
+.tile.last svg{filter:drop-shadow(0 0 4px var(--brass)) drop-shadow(0 0 2px var(--brass))}
+.tile.dim{opacity:.35}
+.tile.gapl{margin-left:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.meld{display:inline-flex;gap:1px;margin-right:6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+h1{font-size:clamp(34px,8vw,52px);line-height:1.05;margin:8px 0 4px;letter-spacing:-.02em}
+h2{font-size:20px;margin:0 0 10px}
+.sub{color:var(--mute);margin:0 0 18px}
+.note{color:var(--mute);font-size:13px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2b0f0c;border:1px solid var(--red);padding:10px 16px;border-radius:12px;z-index:50;max-width:92vw}
+</style>
+<main id="app"><p class="note" style="padding:20px">Setting up the table…</p></main>
+
+<style>
+.home{display:grid;gap:14px;max-width:520px;margin:10px auto}
+.fan{display:flex;gap:4px;--tw:52px;justify-content:center;margin-top:12px}
+.fan .tile:nth-child(odd){transform:rotate(-6deg)}.fan .tile:nth-child(even){transform:rotate(5deg) translateY(4px)}
+.home label{display:grid;gap:6px;font-weight:600}
+.join{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.join input{text-transform:uppercase;letter-spacing:.25em;font-weight:800;text-align:center}
+.lobby{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));margin-top:8px}
+.code{font-size:44px;font-weight:800;letter-spacing:.18em;color:var(--brass);line-height:1}
+.seat{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.seat .w{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.1);font-weight:800}
+.seat .n{flex:1}
+.seat button{min-height:36px;padding:0 10px;font-size:13px}
+.set{display:grid;gap:6px;margin-bottom:12px}
+.set>span{font-weight:600;font-size:14px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts button{min-height:38px;font-size:14px}
+.opts button[aria-pressed=true]{background:var(--brass);color:#2a1d05}
+.pay{width:100%;border-collapse:collapse;font-size:13px}.pay td,.pay th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right}.pay th:first-child,.pay td:first-child{text-align:left}
+</style>
+
+<style>
+.table{display:grid;gap:8px}
+.info{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);align-items:center}
+.info b{color:var(--ink)}
+.opps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.opp{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 8px;display:grid;gap:4px;align-content:start}
+.opp.turn{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass)}
+.opp .top{display:flex;gap:6px;align-items:center;font-size:13px}
+.badge{font-size:11px;font-weight:800;border-radius:6px;padding:1px 6px;background:rgba(255,255,255,.14)}
+.badge.d{background:var(--red);color:#fff}
+.opp .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.money{font-variant-numeric:tabular-nums}.pos{color:#8fe3a8}.neg{color:#ff9b8f}
+.pool{background:rgba(0,0,0,.16);border-radius:12px;padding:8px;display:grid;gap:6px}
+.prow{display:grid;grid-template-columns:62px minmax(0,1fr);gap:6px;align-items:start}
+.plabel{font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-top:2px}
+.plabel.turn{color:var(--brass);font-weight:700}
+.ptiles{display:flex;flex-wrap:wrap;gap:2px}
+.log{font-size:13px;color:var(--mute);min-height:20px}
+.bar{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:8px}
+.bar .msg{font-weight:600}
+.bar.you{border-color:var(--brass)}
+.bar .row button{flex:1 1 auto}
+.mine{display:grid;gap:8px}
+.hand{display:flex;justify-content:center;gap:2px;padding-top:14px}
+.hand.wrap{flex-wrap:wrap;row-gap:16px}
+.meter{background:rgba(0,0,0,.26);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:6px}
+.meter .big{font-size:22px;font-weight:800;line-height:1.1}
+.meter .big small{font-size:13px;font-weight:600;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{font-size:12px;border-radius:999px;padding:2px 8px;background:rgba(255,255,255,.1)}
+.waits{display:grid;gap:4px}
+.wt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;font-size:13px}
+.wt.no{opacity:.55}
+.banner{background:#3a1410;border:1px solid var(--red);border-radius:12px;padding:8px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+</style>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:grid;place-items:center;padding:12px}
+.sheet{background:#123d2f;border:1px solid var(--line);border-radius:16px;width:min(620px,100%);max-height:calc(100vh - 24px);overflow:auto;padding:16px;display:grid;gap:12px}
+.sheet .x{justify-self:end}
+.res-h{font-size:26px;font-weight:800;line-height:1.1}
+.items{display:grid;gap:2px;font-size:14px}.items div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:3px 0}
+.xfer{display:grid;gap:4px}
+.xfer div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;font-size:14px;padding:4px 0;border-bottom:1px solid var(--line)}
+.themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.themes button{display:grid;gap:6px;padding:10px;min-height:0;justify-items:start;text-align:left}
+.themes button[aria-pressed=true]{outline:3px solid var(--brass)}
+.themes .row{gap:2px;--tw:30px}
+.hist{width:100%;border-collapse:collapse;font-size:13px}.hist td,.hist th{padding:4px;border-bottom:1px solid var(--line);text-align:right}.hist td:first-child,.hist th:first-child{text-align:left}
+.rules h3{margin:12px 0 4px;font-size:15px;color:var(--brass)}
+.rules p,.rules li{font-size:14px;color:var(--mute)}
+</style>
+<style>
+.arena{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;grid-template-areas:"l t r" "b b b"}
+.p-left{grid-area:l}.p-top{grid-area:t}.p-right{grid-area:r}.bwrap{grid-area:b}
+@media (min-width:860px){.arena{grid-template-columns:minmax(0,1fr) minmax(0,560px) minmax(0,1fr);grid-template-areas:". t ." "l b r";align-items:center;gap:12px}}
+.board{position:relative;aspect-ratio:1;width:100%;max-width:560px;margin:6px auto 4px;container-type:inline-size;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.06),rgba(0,0,0,.14));border-radius:14px;box-shadow:inset 0 0 0 1px var(--line)}
+.stk{position:absolute;display:block}
+.stk::before{content:"";position:absolute;inset:7%;border-radius:.7cqw;background:var(--wb);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.stk.h2::before{box-shadow:0 .7cqw 0 var(--wb2),inset 0 0 0 1px rgba(255,255,255,.22);transform:translateY(-.35cqw)}
+.stk.h1::before{opacity:.8}
+.stk.nx::before{outline:2px solid var(--brass);outline-offset:1px}
+.turnbar{position:absolute;background:var(--brass);border-radius:4px;box-shadow:0 0 8px var(--brass)}
+.turnbar.r0{left:9%;right:9%;bottom:-1.4%;height:.9%}.turnbar.r2{left:9%;right:9%;top:-1.4%;height:.9%}
+.turnbar.r1{top:9%;bottom:9%;right:-1.4%;width:.9%}.turnbar.r3{top:9%;bottom:9%;left:-1.4%;width:.9%}
+.center{position:absolute;inset:9%;display:flex;flex-wrap:wrap;align-content:flex-start;justify-content:center;gap:.5cqw;overflow:hidden}
+.center .tile{width:6.1cqw}.center.dense .tile{width:5.1cqw}
+.compass{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;pointer-events:none;color:rgba(255,255,255,.1)}
+.compass span{font-size:30cqw;line-height:1;font-family:'Songti TC','Noto Serif TC',serif}
+.compass small{font-size:3.4cqw;color:rgba(255,255,255,.35)}
+</style>
+<script>
+const MJ = (() => {
+  // ---------- tiles ----------
+  // m=characters(萬) p=dots(筒) s=bamboo(索) w=winds(1E 2S 3W 4N) d=dragons(1 red 2 green 3 white) f=flowers x=seasons
+  const KIND = [];
+  for (const s of ['m', 'p', 's']) for (let n = 1; n <= 9; n++) KIND.push(s + n);
+  for (let n = 1; n <= 4; n++) KIND.push('w' + n);
+  for (let n = 1; n <= 3; n++) KIND.push('d' + n);
+  const KI = {}; KIND.forEach((t, i) => (KI[t] = i));
+  const ki = t => (t in KI ? KI[t] : -1);
+  const isBonus = t => t[0] === 'f' || t[0] === 'x';
+  const isHonorK = k => k >= 27;
+  const isTermK = k => k < 27 && (k % 9 === 0 || k % 9 === 8);
+  const ORPHANS = [0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33];
+  const WIND_NAMES = ['East', 'South', 'West', 'North'];
+  const DRAGON_NAMES = ['Red', 'Green', 'White'];
+  const SUIT_NAMES = { m: 'Character', p: 'Dot', s: 'Bamboo' };
+  const FLOWER_NAMES = ['Plum', 'Orchid', 'Chrysanthemum', 'Bamboo'];
+  const SEASON_NAMES = ['Spring', 'Summer', 'Autumn', 'Winter'];
+  function tileName(t) {
+    const n = +t.slice(1);
+    switch (t[0]) {
+      case 'm': case 'p': case 's': return n + ' ' + SUIT_NAMES[t[0]];
+      case 'w': return WIND_NAMES[n - 1] + ' Wind';
+      case 'd': return DRAGON_NAMES[n - 1] + ' Dragon';
+      case 'f': return FLOWER_NAMES[n - 1] + ' (Flower ' + n + ')';
+      case 'x': return SEASON_NAMES[n - 1] + ' (Season ' + n + ')';
+    }
+    return t;
+  }
+  const ORDER = { m: 0, p: 1, s: 2, w: 3, d: 4, f: 5, x: 6 };
+  const sortKey = t => ORDER[t[0]] * 10 + +t.slice(1);
+  const sortTiles = a => a.sort((x, y) => sortKey(x) - sortKey(y));
+  function counts(tiles) {
+    const c = new Array(34).fill(0);
+    for (const t of tiles) { const k = ki(t); if (k >= 0) c[k]++; }
+    return c;
+  }
+
+  // ---------- rng ----------
+  function rng(seed) {
+    let s = seed >>> 0 || 1;
+    return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
+  }
+  function buildWall(r) {
+    const w = [];
+    for (const t of KIND) for (let i = 0; i < 4; i++) w.push(t);
+    for (let n = 1; n <= 4; n++) { w.push('f' + n); w.push('x' + n); }
+    for (let i = w.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [w[i], w[j]] = [w[j], w[i]]; }
+    return w;
+  }
+
+  // ---------- hand shape ----------
+  function decompositions(c, need) {
+    const res = [];
+    const total = c.reduce((a, b) => a + b, 0);
+    if (total !== need * 3 + 2) return res;
+    for (let p = 0; p < 34; p++) {
+      if (c[p] < 2) continue;
+      c[p] -= 2;
+      findSets(c, 0, [], need, res, p);
+      c[p] += 2;
+    }
+    return res;
+  }
+  function findSets(c, i, sets, need, res, pair) {
+    while (i < 34 && c[i] === 0) i++;
+    if (i === 34) { if (sets.length === need) res.push({ pair, sets: sets.slice() }); return; }
+    if (sets.length >= need) return;
+    if (c[i] >= 3) { c[i] -= 3; sets.push({ type: 'pung', k: i }); findSets(c, i, sets, need, res, pair); sets.pop(); c[i] += 3; }
+    if (i < 27 && i % 9 <= 6 && c[i + 1] > 0 && c[i + 2] > 0) {
+      c[i]--; c[i + 1]--; c[i + 2]--; sets.push({ type: 'chow', k: i });
+      findSets(c, i, sets, need, res, pair);
+      sets.pop(); c[i]++; c[i + 1]++; c[i + 2]++;
+    }
+  }
+  function isThirteen(c) {
+    let pair = false, total = 0;
+    for (let k = 0; k < 34; k++) {
+      total += c[k];
+      if (c[k] && !ORPHANS.includes(k)) return false;
+    }
+    if (total !== 14) return false;
+    for (const k of ORPHANS) { if (!c[k]) return false; if (c[k] === 2) pair = true; }
+    return pair;
+  }
+
+  // ---------- shanten (tiles away from ready; 0 = ready, -1 = complete) ----------
+  function shanten(c, meldCount) {
+    c = c.slice();
+    let best = 8 - 2 * meldCount;
+    let sets = 0, partials = 0, pair = 0;
+    const rec = i => {
+      while (i < 34 && c[i] === 0) i++;
+      if (i === 34) {
+        const m = meldCount + sets;
+        const p = Math.min(partials, 4 - m);
+        const v = 8 - 2 * m - p - pair;
+        if (v < best) best = v;
+        return;
+      }
+      if (c[i] >= 3) { c[i] -= 3; sets++; rec(i); sets--; c[i] += 3; }
+      if (i < 27 && i % 9 <= 6 && c[i + 1] && c[i + 2]) { c[i]--; c[i + 1]--; c[i + 2]--; sets++; rec(i); sets--; c[i]++; c[i + 1]++; c[i + 2]++; }
+      if (!pair && c[i] >= 2) { c[i] -= 2; pair = 1; rec(i); pair = 0; c[i] += 2; }
+      if (c[i] >= 2) { c[i] -= 2; partials++; rec(i); partials--; c[i] += 2; }
+      if (i < 27 && i % 9 <= 7 && c[i + 1]) { c[i]--; c[i + 1]--; partials++; rec(i); partials--; c[i]++; c[i + 1]++; }
+      if (i < 27 && i % 9 <= 6 && c[i + 2]) { c[i]--; c[i + 2]--; partials++; rec(i); partials--; c[i]++; c[i + 2]++; }
+      c[i]--; rec(i + 1); c[i]++;
+    };
+    rec(0);
+    if (meldCount === 0) {
+      let distinct = 0, hasPair = 0;
+      for (const k of ORPHANS) { if (c[k]) distinct++; if (c[k] >= 2) hasPair = 1; }
+      best = Math.min(best, 13 - distinct - hasPair);
+    }
+    return best;
+  }
+
+  // ---------- scoring ----------
+  const TABLES = {
+    half: [1, 2, 4, 8, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384],
+    full: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192]
+  };
+  const points = (faan, settings) => TABLES[settings.table || 'half'][Math.min(faan, 13)];
+
+  function flowerItems(flowers, seatWind) {
+    const items = []; let limit = null;
+    if (!flowers.length) { items.push(['No flowers', 1]); return { items, limit }; }
+    if (flowers.length === 8) return { items, limit: 'All eight flowers' };
+    for (const kind of ['f', 'x']) {
+      const have = flowers.filter(t => t[0] === kind);
+      const label = kind === 'f' ? 'flower' : 'season';
+      if (have.length === 4) items.push(['Full set of ' + label + 's', 2]);
+      else if (have.includes(kind + (seatWind + 1))) items.push(['Own ' + label + ' (' + tileName(kind + (seatWind + 1)).split(' ')[0] + ')', 1]);
+    }
+    return { items, limit };
+  }
+
+  // ctx: {c (counts incl. winning tile), melds:[{type,k,concealed}], flowers, seatWind, prevWind, selfDrawn, winK, flags:{lastTile,kongRepl,robKong,heavenly,earthly}}
+  function evaluate(ctx, settings) {
+    const maxF = settings.maxFaan || 10;
+    const need = 4 - ctx.melds.length;
+    const concealedHand = ctx.melds.every(m => m.concealed);
+    const common = [];
+    const limits = [];
+    const fl = flowerItems(ctx.flowers, ctx.seatWind);
+    if (fl.limit) limits.push(fl.limit);
+    common.push(...fl.items);
+    if (ctx.selfDrawn) common.push(['Self-drawn', 1]);
+    if (concealedHand) common.push(['Concealed hand', 1]);
+    const f = ctx.flags || {};
+    if (f.lastTile) common.push([ctx.selfDrawn ? 'Win on last tile' : 'Win on last discard', 1]);
+    if (f.kongRepl) common.push(['Win on kong replacement', 1]);
+    if (f.robKong) common.push(['Robbing the kong', 1]);
+    if (f.heavenly) limits.push("Heaven's blessing");
+    if (f.earthly) limits.push("Earth's blessing");
+
+    const candidates = [];
+    if (ctx.melds.length === 0 && isThirteen(ctx.c)) candidates.push({ items: [], limits: ['Thirteen orphans'] });
+    for (const d of decompositions(ctx.c.slice(), need)) candidates.push(scoreDecomp(d, ctx, concealedHand));
+    if (!candidates.length) return null;
+    let best = null;
+    for (const cand of candidates) {
+      const allLimits = [...limits, ...cand.limits];
+      const items = [...cand.items, ...common];
+      const raw = items.reduce((a, b) => a + b[1], 0);
+      const faan = allLimits.length ? maxF : Math.min(raw, maxF);
+      const r = { faan, raw, items, limits: allLimits, capped: !allLimits.length && raw > maxF };
+      if (!best || r.faan > best.faan || (r.faan === best.faan && r.raw > best.raw)) best = r;
+    }
+    return best;
+  }
+
+  function scoreDecomp(d, ctx, concealedHand) {
+    const items = [], limits = [];
+    const sets = d.sets.map(s => ({ type: s.type, k: s.k, concealed: true, inHand: true }))
+      .concat(ctx.melds.map(m => ({ type: m.type, k: m.k, concealed: m.concealed })));
+    const pungish = s => s.type !== 'chow';
+    const allK = sets.map(s => s.k).concat([d.pair]);
+    const suits = new Set(allK.filter(k => k < 27).map(k => Math.floor(k / 9)));
+    const honors = allK.some(k => k >= 27);
+    const allPung = sets.every(pungish);
+    const allChow = sets.every(s => s.type === 'chow');
+    if (!suits.size) limits.push('All honours');
+    else if (suits.size === 1 && !honors) items.push(['Pure one suit', 7]);
+    else if (suits.size === 1) items.push(['Mixed one suit', 3]);
+    if (allChow) items.push(['Common hand (all chows)', 1]);
+    const termOrHonor = k => isTermK(k) || isHonorK(k);
+    if (allPung && allK.every(isTermK)) limits.push('All terminals');
+    if (sets.filter(s => s.type === 'kong').length === 4) limits.push('All kongs');
+    // nine gates
+    if (concealedHand && ctx.melds.length === 0 && suits.size === 1 && !honors) {
+      const base = [...suits][0] * 9; const c = ctx.c;
+      let ok = c[base] >= 3 && c[base + 8] >= 3;
+      for (let i = 1; i < 8; i++) if (c[base + i] < 1) ok = false;
+      if (ok) limits.push('Nine gates');
+    }
+    // dragons
+    const dp = sets.filter(s => pungish(s) && s.k >= 31);
+    if (dp.length === 3) items.push(['Great three dragons', 8]);
+    else if (dp.length === 2 && d.pair >= 31) items.push(['Small three dragons', 5]);
+    else for (const s of dp) items.push([DRAGON_NAMES[s.k - 31] + ' dragon pung', 1]);
+    // winds
+    const wp = sets.filter(s => pungish(s) && s.k >= 27 && s.k <= 30);
+    if (wp.length === 4) limits.push('Great four winds');
+    else if (wp.length === 3 && d.pair >= 27 && d.pair <= 30) items.push(['Small four winds', 6]);
+    else for (const s of wp) {
+      if (s.k - 27 === ctx.seatWind) items.push(['Seat wind (' + WIND_NAMES[s.k - 27] + ')', 1]);
+      if (s.k - 27 === ctx.prevWind) items.push(['Prevailing wind (' + WIND_NAMES[s.k - 27] + ')', 1]);
+    }
+    // pungs
+    if (allPung) {
+      let cp = sets.filter(s => pungish(s) && s.concealed).length;
+      if (!ctx.selfDrawn && d.sets.some(s => s.type === 'pung' && s.k === ctx.winK) && d.pair !== ctx.winK
+        && !d.sets.some(s => s.type === 'chow' && ctx.winK >= s.k && ctx.winK <= s.k + 2)) cp--;
+      if (cp === 4) items.push(['Four concealed pungs', 8]);
+      else items.push(['All pungs', 3]);
+      if (suits.size && honors && allK.every(termOrHonor)) items.push(['Mixed terminals', 1]);
+    }
+    return { items, limits };
+  }
+
+  // ---------- room state ----------
+  const BOT_NAMES = ['Jade Bot', 'Lotus Bot', 'Koi Bot', 'Crane Bot'];
+  function defaultSettings() {
+    return { perPoint: 0.25, currency: '$', minFaan: 3, maxFaan: 10, table: 'half', payMode: 'full', rounds: 1 };
+  }
+  function newRoom(code, pid, name) {
+    return {
+      code, hostId: pid, hostBeat: Date.now(), phase: 'lobby', v: 1,
+      settings: defaultSettings(),
+      seats: [{ pid, name, bot: false }, null, null, null],
+      balances: [0, 0, 0, 0],
+      round: null, game: null, result: null, history: [], acks: {}, errors: {}, spectators: {}
+    };
+  }
+  const seatOf = (st, pid) => st.seats.findIndex(s => s && s.pid === pid);
+  const seatWind = (st, seat) => (seat - st.round.dealer + 4) % 4;
+  const nameOf = (st, seat) => (st.seats[seat] ? st.seats[seat].name : 'Seat ' + (seat + 1));
+
+  function log(st, msg) { const g = st.game; g.log.push(msg); if (g.log.length > 12) g.log.shift(); }
+
+  function startGame(st) {
+    for (let i = 0; i < 4; i++) if (!st.seats[i]) {
+      const used = st.seats.filter(Boolean).map(s => s.name);
+      const nm = BOT_NAMES.find(n => !used.includes(n)) || 'Bot ' + (i + 1);
+      st.seats[i] = { pid: 'bot' + i, name: nm, bot: true };
+    }
+    st.balances = [0, 0, 0, 0];
+    st.history = [];
+    st.round = { prevailing: 0, dealer: 0, startDealer: 0, handNo: 1, streak: 0, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 };
+    startHand(st);
+  }
+
+  function startHand(st) {
+    const r = rng(st.round.seed + st.round.handNo * 7919 + st.round.streak * 31);
+    const wall = buildWall(r);
+    const g = st.game = {
+      wall, hands: [[], [], [], []], melds: [[], [], [], []], flowers: [[], [], [], []], discards: [[], [], [], []],
+      turn: st.round.dealer, stage: 'discard', drawn: null, claim: null, lastDiscard: null,
+      kongRepl: false, anyCall: false, discardCount: 0, log: [], pile: [], front: 0, back: 0,
+      dice: [1 + Math.floor(r() * 6), 1 + Math.floor(r() * 6), 1 + Math.floor(r() * 6)]
+    };
+    st.phase = 'playing';
+    st.result = null;
+    for (let n = 0; n < 13; n++) for (let i = 0; i < 4; i++) { g.hands[(st.round.dealer + i) % 4].push(wall.shift()); g.front++; }
+    // replace flowers in deal order
+    for (let i = 0; i < 4; i++) {
+      const s = (st.round.dealer + i) % 4;
+      let b;
+      while ((b = g.hands[s].findIndex(isBonus)) >= 0) {
+        g.flowers[s].push(g.hands[s].splice(b, 1)[0]);
+        g.hands[s].push(wall.pop()); g.back++;
+      }
+    }
+    log(st, 'Hand ' + st.round.handNo + ' — ' + WIND_NAMES[st.round.prevailing] + ' round. ' + nameOf(st, st.round.dealer) + ' deals.');
+    if (!draw(st, st.round.dealer, false)) return exhaust(st);
+    g.drawn = null; // dealer's 14th isn't a "draw" for display purposes
+    for (let s = 0; s < 4; s++) sortTiles(g.hands[s]);
+  }
+
+  // draw a tile for seat; returns tile or null if wall exhausted
+  function draw(st, seat, fromBack) {
+    const g = st.game;
+    while (true) {
+      if (!g.wall.length) return null;
+      const t = fromBack ? g.wall.pop() : g.wall.shift();
+      if (fromBack) g.back = (g.back || 0) + 1; else g.front = (g.front || 0) + 1;
+      if (isBonus(t)) { g.flowers[seat].push(t); log(st, nameOf(st, seat) + ' revealed ' + tileName(t) + '.'); fromBack = true; continue; }
+      g.hands[seat].push(t);
+      g.drawn = t;
+      g.justDrew = true;
+      return t;
+    }
+  }
+
+  function exhaust(st) {
+    st.phase = 'roundEnd';
+    st.result = { draw: true, deltasPts: [0, 0, 0, 0], deltas: [0, 0, 0, 0] };
+    st.game.stage = 'over';
+    pushHistory(st, 'Draw — wall exhausted', [0, 0, 0, 0]);
+  }
+  function pushHistory(st, text, deltas) {
+    st.history.push({ n: st.round.handNo, wind: st.round.prevailing, dealer: st.round.dealer, text, deltas });
+    if (st.history.length > 60) st.history.shift();
+  }
+
+  function meldCtx(m) { return { type: m.type, k: Math.min(...m.tiles.map(ki)), concealed: !!m.concealed }; }
+  function ctxFor(st, seat, extra, selfDrawn, flags) {
+    const g = st.game;
+    const tiles = g.hands[seat].slice(); if (extra) tiles.push(extra);
+    const winT = extra || g.drawn || tiles[tiles.length - 1];
+    return {
+      c: counts(tiles), melds: g.melds[seat].map(meldCtx), flowers: g.flowers[seat],
+      seatWind: seatWind(st, seat), prevWind: st.round.prevailing, selfDrawn, winK: ki(winT), flags: flags || {}
+    };
+  }
+
+  // ---------- legal options ----------
+  function selfOptions(st, seat) {
+    const g = st.game;
+    if (st.phase !== 'playing' || g.stage !== 'discard' || g.turn !== seat) return null;
+    const c = counts(g.hands[seat]);
+    const flags = { lastTile: g.wall.length === 0, kongRepl: g.kongRepl, heavenly: seat === st.round.dealer && g.discardCount === 0 && !g.anyCall };
+    const win = g.justDrew ? evaluate(ctxFor(st, seat, null, true, flags), st.settings) : null;
+    const kongs = [];
+    if (g.wall.length && g.justDrew) {
+      for (let k = 0; k < 34; k++) if (c[k] === 4) kongs.push({ t: KIND[k], kind: 'concealed' });
+      for (const m of g.melds[seat]) if (m.type === 'pung' && c[ki(m.tiles[0])] >= 1) kongs.push({ t: m.tiles[0], kind: 'add' });
+    }
+    return { win: win && win.faan >= st.settings.minFaan ? win : null, winBelowMin: win && win.faan < st.settings.minFaan ? win : null, kongs };
+  }
+
+  function claimOptionsFor(st, seat, tile, from, kind) {
+    const g = st.game;
+    const o = { win: null, pung: false, kong: false, chows: [] };
+    const flags = kind === 'rob' ? { robKong: true, lastTile: false } : {
+      lastTile: g.wall.length === 0,
+      earthly: kind === 'discard' && from === st.round.dealer && g.discardCount === 1 && !g.anyCall && seat !== st.round.dealer
+    };
+    const w = evaluate(ctxFor(st, seat, tile, false, flags), st.settings);
+    if (w && w.faan >= st.settings.minFaan) o.win = w;
+    if (kind === 'discard' && g.wall.length) {
+      const c = counts(g.hands[seat]); const k = ki(tile);
+      if (c[k] >= 2) o.pung = true;
+      if (c[k] >= 3) o.kong = true;
+      if (seat === (from + 1) % 4 && k < 27) {
+        const n = k % 9;
+        for (const start of [k - 2, k - 1, k]) {
+          const sn = start - (k - n);
+          if (sn < 0 || sn > 6) continue;
+          let ok = true;
+          for (let j = start; j < start + 3; j++) if (j !== k && !c[j]) ok = false;
+          if (ok) o.chows.push(start);
+        }
+      }
+    }
+    return (o.win || o.pung || o.kong || o.chows.length) ? o : null;
+  }
+
+  function openClaims(st, tile, from, kind) {
+    const g = st.game;
+    const opts = {};
+    for (let i = 1; i < 4; i++) {
+      const s = (from + i) % 4;
+      const o = claimOptionsFor(st, s, tile, from, kind);
+      if (o) opts[s] = o;
+    }
+    if (!Object.keys(opts).length) return false;
+    g.stage = 'claim';
+    g.claim = { tile, from, kind, opts, resp: {} };
+    return true;
+  }
+
+  // ---------- actions ----------
+  function err(msg) { return { error: msg }; }
+
+  function act(st, pid, a) {
+    const seat = seatOf(st, pid);
+    const isHost = pid === st.hostId;
+    switch (a.type) {
+      case 'join': {
+        const name = String(a.name || 'Player').slice(0, 18);
+        if (seat >= 0) { st.seats[seat].name = name; return {}; }
+        if (st.phase !== 'lobby') { st.spectators[pid] = name; return err('Game already started — you are watching.'); }
+        const free = st.seats.findIndex(s => !s);
+        if (free < 0) { st.spectators[pid] = name; return err('Room is full — you are watching.'); }
+        st.seats[free] = { pid, name, bot: false };
+        return {};
+      }
+      case 'leave': {
+        if (st.phase === 'lobby' && seat >= 0 && !isHost) st.seats[seat] = null;
+        return {};
+      }
+      case 'kick': {
+        if (!isHost || st.phase !== 'lobby') return err('Only the host can do that in the lobby.');
+        const s = a.seat; if (s >= 0 && s < 4 && st.seats[s] && st.seats[s].pid !== st.hostId) st.seats[s] = null;
+        return {};
+      }
+      case 'swapSeat': {
+        if (!isHost || st.phase !== 'lobby') return err('Only the host can rearrange seats.');
+        const i = a.from, j = a.to;
+        if ([i, j].some(x => !(x >= 0 && x < 4))) return err('Bad seat');
+        [st.seats[i], st.seats[j]] = [st.seats[j], st.seats[i]];
+        return {};
+      }
+      case 'settings': {
+        if (!isHost) return err('Only the host can change settings.');
+        if (st.phase !== 'lobby' && st.phase !== 'gameOver') return err('Settings are locked during a game.');
+        const s = st.settings, n = a.settings || {};
+        if (n.perPoint != null && isFinite(+n.perPoint) && +n.perPoint >= 0) s.perPoint = Math.round(+n.perPoint * 1000) / 1000;
+        if (typeof n.currency === 'string') s.currency = n.currency.slice(0, 3);
+        if ([0, 1, 3].includes(+n.minFaan)) s.minFaan = +n.minFaan;
+        if ([8, 10, 13].includes(+n.maxFaan)) s.maxFaan = +n.maxFaan;
+        if (['half', 'full'].includes(n.table)) s.table = n.table;
+        if (['full', 'half'].includes(n.payMode)) s.payMode = n.payMode;
+        if ([1, 2, 4, 0].includes(+n.rounds)) s.rounds = +n.rounds;
+        if (s.minFaan > s.maxFaan) s.minFaan = 3;
+        return {};
+      }
+      case 'start': {
+        if (!isHost) return err('Only the host can start.');
+        if (st.phase !== 'lobby' && st.phase !== 'gameOver') return err('Already started.');
+        if (st.phase === 'gameOver') {
+          // rematch keeps humans, removes bots
+          st.seats = st.seats.map(s => (s && !s.bot ? s : null));
+        }
+        startGame(st);
+        return {};
+      }
+      case 'next': {
+        if (st.phase !== 'roundEnd') return {};
+        if (seat < 0) return err('Only seated players can deal the next hand.');
+        nextHand(st);
+        return {};
+      }
+      case 'endGame': {
+        if (!isHost) return err('Only the host can end the game.');
+        if (st.phase === 'playing' || st.phase === 'roundEnd') st.phase = 'gameOver';
+        return {};
+      }
+      case 'toLobby': {
+        if (!isHost) return err('Only the host can do that.');
+        st.phase = 'lobby'; st.game = null; st.result = null;
+        st.seats = st.seats.map(s => (s && !s.bot ? s : null));
+        return {};
+      }
+      case 'takeover': {
+        st.hostId = pid; return {};
+      }
+    }
+    if (st.phase !== 'playing') return err('No hand in progress.');
+    if (seat < 0) return err('You are not seated.');
+    return playAct(st, seat, a);
+  }
+
+  function playAct(st, seat, a) {
+    const g = st.game;
+    if (a.type === 'discard' || a.type === 'selfWin' || a.type === 'kong') {
+      if (g.stage !== 'discard' || g.turn !== seat) return err("It isn't your turn.");
+      const hand = g.hands[seat];
+      if (a.type === 'discard') {
+        const i = hand.indexOf(a.t);
+        if (i < 0) return err("You don't have that tile.");
+        hand.splice(i, 1);
+        sortTiles(hand);
+        g.discards[seat].push({ t: a.t });
+        if (!g.pile) g.pile = [];
+        g.pile.push({ s: seat, t: a.t });
+        g.discardCount++;
+        g.drawn = null; g.kongRepl = false; g.justDrew = false;
+        g.lastDiscard = { seat, t: a.t };
+        if (!openClaims(st, a.t, seat, 'discard')) advance(st, seat);
+        return {};
+      }
+      if (a.type === 'selfWin') {
+        const o = selfOptions(st, seat);
+        if (!o || !o.win) return err("That hand can't win (needs " + st.settings.minFaan + ' faan).');
+        return finishWin(st, seat, null, o.win, true, g.drawn);
+      }
+      if (a.type === 'kong') {
+        const o = selfOptions(st, seat);
+        const opt = o && o.kongs.find(x => x.t === a.t);
+        if (!opt) return err("You can't kong that tile.");
+        if (opt.kind === 'concealed') {
+          for (let n = 0; n < 4; n++) hand.splice(hand.indexOf(a.t), 1);
+          g.melds[seat].push({ type: 'kong', tiles: [a.t, a.t, a.t, a.t], concealed: true });
+          log(st, nameOf(st, seat) + ' declared a concealed kong.');
+          return replacement(st, seat);
+        }
+        // add to exposed pung — can be robbed
+        hand.splice(hand.indexOf(a.t), 1);
+        const m = g.melds[seat].find(x => x.type === 'pung' && x.tiles[0] === a.t);
+        m.type = 'kong'; m.tiles.push(a.t);
+        log(st, nameOf(st, seat) + ' added to a kong: ' + tileName(a.t) + '.');
+        g.drawn = null;
+        if (openClaims(st, a.t, seat, 'rob')) { g.claim.kongSeat = seat; return {}; }
+        return replacement(st, seat);
+      }
+    }
+    if (a.type === 'claim') {
+      if (g.stage !== 'claim' || !g.claim) return err('Nothing to claim right now.');
+      const o = g.claim.opts[seat];
+      if (!o) return err('You have no claim on that tile.');
+      if (g.claim.resp[seat]) return err('You already responded.');
+      const c = a.claim;
+      const ok = c === 'pass' || (c === 'win' && o.win) || (c === 'pung' && o.pung) || (c === 'kong' && o.kong) || (c === 'chow' && o.chows.includes(a.k));
+      if (!ok) return err('That claim is not allowed.');
+      g.claim.resp[seat] = { claim: c, k: a.k };
+      return maybeResolve(st);
+    }
+    return err('Unknown action.');
+  }
+
+  function replacement(st, seat) {
+    const g = st.game;
+    g.anyCall = true;
+    const t = draw(st, seat, true);
+    if (!t) { exhaust(st); return {}; }
+    g.kongRepl = true;
+    g.stage = 'discard'; g.turn = seat; g.claim = null;
+    return {};
+  }
+
+  function advance(st, fromSeat) {
+    const g = st.game;
+    g.claim = null;
+    const next = (fromSeat + 1) % 4;
+    const t = draw(st, next, false);
+    if (!t) return exhaust(st);
+    g.turn = next; g.stage = 'discard'; g.kongRepl = false;
+  }
+
+  function maybeResolve(st) {
+    const g = st.game, cl = g.claim;
+    const seats = Object.keys(cl.opts).map(Number);
+    if (seats.some(s => !cl.resp[s])) return {};
+    const order = [1, 2, 3].map(i => (cl.from + i) % 4).filter(s => cl.resp[s]);
+    const winner = order.find(s => cl.resp[s].claim === 'win');
+    if (winner != null) {
+      if (cl.kind === 'rob') {
+        // undo the added kong back to a pung
+        const m = g.melds[cl.kongSeat].find(x => x.type === 'kong' && x.tiles[0] === cl.tile && !x.concealed);
+        if (m) { m.type = 'pung'; m.tiles.pop(); }
+      } else {
+        g.discards[cl.from][g.discards[cl.from].length - 1].claimed = true;
+        if (g.pile && g.pile.length) g.pile[g.pile.length - 1].claimed = true;
+      }
+      return finishWin(st, winner, cl.from, cl.opts[winner].win, false, cl.tile);
+    }
+    if (cl.kind === 'rob') return replacement(st, cl.kongSeat);
+    const pk = order.find(s => cl.resp[s].claim === 'pung' || cl.resp[s].claim === 'kong');
+    const ch = order.find(s => cl.resp[s].claim === 'chow');
+    const taker = pk != null ? pk : ch;
+    if (taker == null) return advance(st, cl.from), {};
+    const r = cl.resp[taker], hand = g.hands[taker], t = cl.tile;
+    g.discards[cl.from][g.discards[cl.from].length - 1].claimed = true;
+    if (g.pile && g.pile.length) g.pile[g.pile.length - 1].claimed = true;
+    g.anyCall = true;
+    g.claim = null;
+    g.justDrew = false;
+    if (r.claim === 'chow') {
+      const tiles = [];
+      for (let k = r.k; k < r.k + 3; k++) {
+        const tt = KIND[k];
+        if (tt !== t) hand.splice(hand.indexOf(tt), 1);
+        tiles.push(tt);
+      }
+      g.melds[taker].push({ type: 'chow', tiles, from: cl.from, claimed: t });
+      log(st, nameOf(st, taker) + ' chowed ' + tileName(t) + '.');
+      g.turn = taker; g.stage = 'discard'; g.drawn = null; g.kongRepl = false;
+      return {};
+    }
+    const n = r.claim === 'kong' ? 3 : 2;
+    for (let i = 0; i < n; i++) hand.splice(hand.indexOf(t), 1);
+    g.melds[taker].push({ type: r.claim, tiles: new Array(n + 1).fill(t), from: cl.from });
+    log(st, nameOf(st, taker) + ' ' + (r.claim === 'kong' ? 'konged ' : 'punged ') + tileName(t) + '.');
+    g.turn = taker; g.drawn = null;
+    if (r.claim === 'kong') return replacement(st, taker);
+    g.stage = 'discard'; g.kongRepl = false;
+    return {};
+  }
+
+  function finishWin(st, seat, from, score, selfDrawn, winTile) {
+    const g = st.game, s = st.settings;
+    const P = points(score.faan, s);
+    const pts = [0, 0, 0, 0];
+    if (selfDrawn) {
+      for (let i = 0; i < 4; i++) if (i !== seat) { pts[i] -= P / 2; pts[seat] += P / 2; }
+    } else if (s.payMode === 'full') {
+      pts[from] -= P; pts[seat] += P;
+    } else {
+      for (let i = 0; i < 4; i++) if (i !== seat) { const share = i === from ? P / 2 : P / 4; pts[i] -= share; pts[seat] += share; }
+    }
+    const money = pts.map(p => Math.round(p * s.perPoint * 100) / 100);
+    for (let i = 0; i < 4; i++) st.balances[i] = Math.round((st.balances[i] + money[i]) * 100) / 100;
+    const hand = g.hands[seat].slice(); if (!selfDrawn) hand.push(winTile);
+    st.result = {
+      winner: seat, from, selfDrawn, faan: score.faan, raw: score.raw, items: score.items, limits: score.limits, capped: score.capped,
+      points: P, deltasPts: pts, deltas: money, winTile, hand: sortTiles(hand), melds: g.melds[seat], flowers: g.flowers[seat]
+    };
+    st.phase = 'roundEnd';
+    g.stage = 'over'; g.claim = null;
+    const how = selfDrawn ? 'self-drawn' : 'off ' + nameOf(st, from) + "'s discard";
+    log(st, nameOf(st, seat) + ' won ' + how + ' — ' + score.faan + ' faan.');
+    pushHistory(st, nameOf(st, seat) + ' won ' + how + ' (' + score.faan + ' faan)', money);
+    return {};
+  }
+
+  function nextHand(st) {
+    const r = st.round, res = st.result;
+    const dealerKeeps = res.draw || res.winner === r.dealer;
+    if (dealerKeeps) r.streak++;
+    else {
+      r.streak = 0;
+      r.dealer = (r.dealer + 1) % 4;
+      if (r.dealer === r.startDealer) {
+        r.prevailing++;
+        if (st.settings.rounds && r.prevailing >= st.settings.rounds) { st.phase = 'gameOver'; r.prevailing--; return; }
+        r.prevailing %= 4;
+      }
+    }
+    r.handNo++;
+    startHand(st);
+  }
+
+  // ---------- bots ----------
+  function suitFocus(hand) {
+    const c = [0, 0, 0]; let h = 0;
+    for (const t of hand) { const k = ki(t); if (k < 0) continue; if (k >= 27) h++; else c[Math.floor(k / 9)]++; }
+    const best = c.indexOf(Math.max(...c));
+    return c[best] + h >= Math.max(9, hand.length - 3) ? best : -1;
+  }
+  function isValueHonor(st, seat, k) {
+    return k >= 31 || k - 27 === seatWind(st, seat) || k - 27 === st.round.prevailing;
+  }
+  function chooseDiscard(st, seat) {
+    const g = st.game, hand = g.hands[seat];
+    const visible = new Array(34).fill(0);
+    for (let s = 0; s < 4; s++) {
+      for (const d of g.discards[s]) visible[ki(d.t)]++;
+      for (const m of g.melds[s]) for (const t of m.tiles) visible[ki(t)]++;
+    }
+    const mc = g.melds[seat].length;
+    const focus = suitFocus(hand);
+    let best = null;
+    for (const t of [...new Set(hand)]) {
+      const c = counts(hand); const k = ki(t); c[k]--;
+      const sh = shanten(c, mc);
+      let uke = 0;
+      for (let j = 0; j < 34; j++) {
+        if (c[j] + visible[j] >= 4) continue;
+        c[j]++; if (shanten(c, mc) < sh) uke += 4 - c[j] + 1 - visible[j]; c[j]--;
+      }
+      let pref = 0;
+      if (k >= 27 && !isValueHonor(st, seat, k)) pref += 2;
+      if (isTermK(k)) pref += 1;
+      if (focus >= 0 && k < 27 && Math.floor(k / 9) !== focus) pref += 3;
+      if (focus >= 0 && (k >= 27 || Math.floor(k / 9) === focus)) pref -= 2;
+      const score = sh * 1000 - uke * 10 - pref;
+      if (!best || score < best.score) best = { t, score };
+    }
+    return best.t;
+  }
+  function botAction(st) {
+    if (st.phase !== 'playing') return null;
+    const g = st.game;
+    if (g.stage === 'claim') {
+      for (const s of Object.keys(g.claim.opts).map(Number)) {
+        if (!st.seats[s].bot || g.claim.resp[s]) continue;
+        const o = g.claim.opts[s];
+        const k = ki(g.claim.tile);
+        const focus = suitFocus(g.hands[s]);
+        const onPlan = focus >= 0 && (k >= 27 || Math.floor(k / 9) === focus);
+        let claim = 'pass', ck;
+        if (o.win) claim = 'win';
+        else if (o.kong && (isValueHonor(st, s, k) || onPlan)) claim = 'kong';
+        else if (o.pung && (isValueHonor(st, s, k) || onPlan)) claim = 'pung';
+        else if (o.chows.length && onPlan && k < 27) { claim = 'chow'; ck = o.chows[0]; }
+        return { seat: s, action: { type: 'claim', claim, k: ck } };
+      }
+      return null;
+    }
+    if (g.stage === 'discard' && st.seats[g.turn].bot) {
+      const s = g.turn;
+      const o = selfOptions(st, s);
+      if (o.win) return { seat: s, action: { type: 'selfWin' } };
+      const kg = o.kongs.find(x => x.kind === 'add' || isValueHonor(st, s, ki(x.t)) || suitFocus(g.hands[s]) >= 0);
+      if (kg) return { seat: s, action: { type: 'kong', t: kg.t } };
+      return { seat: s, action: { type: 'discard', t: chooseDiscard(st, s) } };
+    }
+    return null;
+  }
+  function runBot(st) {
+    const b = botAction(st);
+    if (!b) return false;
+    const r = playAct(st, b.seat, b.action);
+    if (r && r.error) throw new Error('bot error: ' + r.error);
+    return true;
+  }
+  const waitingOnBotsOnly = st => !!botAction(st);
+
+  // ---------- analysis for the hand-value counter ----------
+  function bankedFaan(st, seat) {
+    const g = st.game, items = [];
+    const sw = seatWind(st, seat);
+    const fl = flowerItems(g.flowers[seat], sw);
+    if (g.flowers[seat].length) items.push(...fl.items);
+    for (const m of g.melds[seat]) {
+      if (m.type === 'chow') continue;
+      const k = ki(m.tiles[0]);
+      if (k >= 31) items.push([DRAGON_NAMES[k - 31] + ' dragon pung', 1]);
+      if (k >= 27 && k <= 30) {
+        if (k - 27 === sw) items.push(['Seat wind', 1]);
+        if (k - 27 === st.round.prevailing) items.push(['Prevailing wind', 1]);
+      }
+    }
+    return { items, faan: items.reduce((a, b) => a + b[1], 0), limit: fl.limit };
+  }
+  // hand of 13-3m tiles: what wins it?
+  function waits(st, seat, hand) {
+    const g = st.game;
+    const melds = g.melds[seat].map(meldCtx);
+    const base = counts(hand);
+    const visible = new Array(34).fill(0);
+    for (let s = 0; s < 4; s++) {
+      for (const d of g.discards[s]) if (!d.claimed) visible[ki(d.t)]++;
+      for (const m of g.melds[s]) for (const t of m.tiles) visible[ki(t)]++;
+    }
+    const out = [];
+    for (let k = 0; k < 34; k++) {
+      if (base[k] >= 4) continue;
+      const c = base.slice(); c[k]++;
+      const ctx = { c, melds, flowers: g.flowers[seat], seatWind: seatWind(st, seat), prevWind: st.round.prevailing, winK: k, flags: {} };
+      const dis = evaluate({ ...ctx, selfDrawn: false }, st.settings);
+      if (!dis) continue;
+      const self = evaluate({ ...ctx, selfDrawn: true }, st.settings);
+      out.push({ t: KIND[k], left: Math.max(0, 4 - base[k] - visible[k]), discard: dis, self });
+    }
+    return out;
+  }
+  function handShanten(st, seat, hand) { return shanten(counts(hand), st.game.melds[seat].length); }
+
+  return {
+    KIND, ki, tileName, sortTiles, isBonus, counts, decompositions, evaluate, shanten, points, TABLES,
+    newRoom, defaultSettings, act, playAct, seatOf, seatWind, nameOf, selfOptions, botAction, runBot, waitingOnBotsOnly,
+    bankedFaan, waits, handShanten, WIND_NAMES, startGame, rng
+  };
+})();
+if (typeof module !== 'undefined') module.exports = MJ;
+
+</script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const BOT_DELAY = 850;
+const NET = 'peer';
+
+// ---------------- appearance ----------------
+const THEMES = {
+  classic: { name: 'Classic ivory', face: '#fbf7ec', edge: '#1e6b47', ink: '#1a1a1a', red: '#c4271f', green: '#17804a', blue: '#1d4f9e', back: '#1e6b47', back2: '#2f9465' },
+  jade: { name: 'Imperial jade', face: '#e3f1e6', edge: '#0c4a30', ink: '#0c2a1b', red: '#b02a1e', green: '#0d6b3a', blue: '#0f4a72', back: '#0c4a30', back2: '#1b8358' },
+  bone: { name: 'Bone & walnut', face: '#f3ead7', edge: '#5b3a22', ink: '#24160c', red: '#b2301c', green: '#2f6e3b', blue: '#26457c', back: '#5b3a22', back2: '#80573a' },
+  sakura: { name: 'Sakura', face: '#fff3f5', edge: '#a2305a', ink: '#3b1d2a', red: '#d0396a', green: '#3d8c58', blue: '#4a5db3', back: '#a2305a', back2: '#cc5a86' },
+  midnight: { name: 'Midnight', face: '#222b3d', edge: '#090d16', ink: '#eef2ff', red: '#ff7088', green: '#55e39a', blue: '#70bcff', back: '#3a2b70', back2: '#5d48ad' }
+};
+const FACES = { trad: 'Traditional', easy: 'Easy-read (numbers & words)' };
+const SIZES = { s: ['Small', 0.85], m: ['Medium', 1], l: ['Large', 1.25] };
+const prefs = Object.assign({ name: '', theme: 'classic', face: 'trad', labels: true, size: 'm', lastRoom: '' }, store.get('mj_prefs', {}));
+const savePrefs = () => store.set('mj_prefs', prefs);
+function applySize() { document.documentElement.style.setProperty('--tf', SIZES[prefs.size] ? SIZES[prefs.size][1] : 1); }
+
+const CJK = "'Songti TC','Songti SC','Noto Serif CJK TC','Noto Serif TC','PMingLiU','MingLiU',serif";
+const NUMS = '一二三四五六七八九';
+const DOTS = {
+  1: [[20, 26]], 2: [[20, 14], [20, 38]], 3: [[10, 12], [20, 26], [30, 40]], 4: [[12, 15], [28, 15], [12, 37], [28, 37]],
+  5: [[12, 13], [28, 13], [20, 26], [12, 39], [28, 39]], 6: [[13, 11], [27, 11], [13, 26], [27, 26], [13, 41], [27, 41]],
+  7: [[9, 8], [20, 14], [31, 20], [13, 32], [27, 32], [13, 44], [27, 44]],
+  8: [[13, 8], [27, 8], [13, 20], [27, 20], [13, 32], [27, 32], [13, 44], [27, 44]],
+  9: [[9, 11], [20, 11], [31, 11], [9, 26], [20, 26], [31, 26], [9, 41], [20, 41], [31, 41]]
+};
+const DOTR = { 1: 13, 2: 8, 3: 6.5, 4: 7, 5: 6.2, 6: 6, 7: 5.2, 8: 5.2, 9: 5.2 };
+const STICKS = {
+  2: [18, [[20, 14], [20, 38]]], 3: [18, [[20, 14], [12, 38], [28, 38]]], 4: [18, [[13, 14], [27, 14], [13, 38], [27, 38]]],
+  5: [14, [[11, 12], [29, 12], [20, 26], [11, 40], [29, 40]]], 6: [18, [[10, 14], [20, 14], [30, 14], [10, 38], [20, 38], [30, 38]]],
+  7: [12, [[20, 9], [10, 26], [20, 26], [30, 26], [10, 43], [20, 43], [30, 43]]],
+  8: [18, [[8, 14], [16, 14], [24, 14], [32, 14], [8, 38], [16, 38], [24, 38], [32, 38]]],
+  9: [12, [[10, 9], [20, 9], [30, 9], [10, 26], [20, 26], [30, 26], [10, 43], [20, 43], [30, 43]]]
+};
+const RED_STICK = { 5: [2], 7: [0], 9: [1, 4, 7] };
+function dotColor(T, n, i) {
+  if (n === 1) return T.red;
+  if (n === 2) return [T.green, T.blue][i];
+  if (n === 3) return [T.blue, T.red, T.green][i];
+  if (n === 4) return [T.blue, T.green, T.green, T.blue][i];
+  if (n === 5) return i === 2 ? T.red : [T.blue, T.green, 0, T.green, T.blue][i];
+  if (n === 6) return i < 2 ? T.green : T.red;
+  if (n === 7) return i < 3 ? T.green : T.red;
+  if (n === 8) return T.blue;
+  return [T.blue, T.red, T.green][Math.floor(i / 3)];
+}
+const txt = (x, y, size, fill, s, extra) => `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" text-anchor="middle" ${extra || ''}>${s}</text>`;
+function tradContent(t, T) {
+  const s = t[0], n = +t.slice(1);
+  if (s === 'm') return txt(20, 22, 17, T.ink, NUMS[n - 1], `font-family="${CJK}" font-weight="700"`) + txt(20, 46, 19, T.red, '萬', `font-family="${CJK}" font-weight="700"`);
+  if (s === 'p') {
+    const r = DOTR[n];
+    return DOTS[n].map(([x, y], i) => {
+      const c = dotColor(T, n, i);
+      return `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x}" cy="${y}" r="${r * 0.55}" fill="${T.face}"/><circle cx="${x}" cy="${y}" r="${r * 0.25}" fill="${c}"/>` +
+        (n === 1 ? `<circle cx="${x}" cy="${y}" r="${r * 0.8}" fill="none" stroke="${T.green}" stroke-width="1.4"/>` : '');
+    }).join('');
+  }
+  if (s === 's') {
+    if (n === 1) return `<path d="M20 40 L9 50 L14 40 Z M20 40 L31 50 L26 40 Z" fill="${T.red}"/><ellipse cx="20" cy="30" rx="8" ry="11" fill="${T.green}"/><circle cx="20" cy="15" r="5.5" fill="${T.green}"/><path d="M20 13 L27 15 L20 17Z" fill="${T.red}"/><circle cx="18.5" cy="14" r="1.2" fill="${T.face}"/><path d="M14 27 Q20 35 26 27" stroke="${T.face}" stroke-width="1.3" fill="none"/>`;
+    const [h, pos] = STICKS[n];
+    return pos.map(([x, y], i) => {
+      const c = (RED_STICK[n] || []).includes(i) ? T.red : T.green;
+      return `<rect x="${x - 2.4}" y="${y - h / 2}" width="4.8" height="${h}" rx="2.4" fill="${c}"/><rect x="${x - 2.8}" y="${y - 0.8}" width="5.6" height="1.6" rx=".8" fill="${c}" opacity=".7"/><line x1="${x}" y1="${y - h / 2 + 2}" x2="${x}" y2="${y + h / 2 - 2}" stroke="${T.face}" stroke-width=".8" opacity=".6"/>`;
+    }).join('');
+  }
+  if (s === 'w') return txt(20, 36, 27, T.ink, '東南西北'[n - 1], `font-family="${CJK}" font-weight="700"`);
+  if (s === 'd') {
+    if (n === 1) return txt(20, 37, 29, T.red, '中', `font-family="${CJK}" font-weight="700"`);
+    if (n === 2) return txt(20, 37, 29, T.green, '發', `font-family="${CJK}" font-weight="700"`);
+    return `<rect x="8" y="9" width="24" height="34" rx="2" fill="none" stroke="${T.blue}" stroke-width="2.6"/><rect x="12" y="13" width="16" height="26" rx="1" fill="none" stroke="${T.blue}" stroke-width="1"/>`;
+  }
+  const col = s === 'f' ? T.red : T.blue;
+  return txt(20, 36, 21, col, (s === 'f' ? '梅蘭菊竹' : '春夏秋冬')[n - 1], `font-family="${CJK}" font-weight="700"`);
+}
+function easyContent(t, T) {
+  const s = t[0], n = +t.slice(1);
+  const F = 'font-family="Lexend,system-ui,sans-serif" font-weight="800"';
+  if ('mps'.includes(s)) {
+    const col = { m: T.red, p: T.blue, s: T.green }[s];
+    return txt(20, 31, 28, col, n, F) + txt(20, 46, 9, T.ink, { m: 'CRAK', p: 'DOT', s: 'BAM' }[s], F);
+  }
+  if (s === 'w') return txt(20, 31, 28, T.ink, 'ESWN'[n - 1], F) + txt(20, 46, 8.5, T.ink, ['EAST', 'SOUTH', 'WEST', 'NORTH'][n - 1], F);
+  if (s === 'd') {
+    const col = [T.red, T.green, T.blue][n - 1];
+    const box = n === 3 ? `<rect x="11" y="8" width="18" height="22" rx="3" fill="none" stroke="${col}" stroke-width="2.6"/>` : `<rect x="11" y="8" width="18" height="22" rx="3" fill="${col}"/>`;
+    return box + txt(20, 45, 8.5, col, ['RED', 'GREEN', 'WHITE'][n - 1], F);
+  }
+  const col = s === 'f' ? T.red : T.blue;
+  return txt(20, 31, 26, col, n, F) + txt(20, 46, 8, col, s === 'f' ? 'FLOWER' : 'SEASON', F);
+}
+function cornerLabel(t) {
+  const s = t[0], n = +t.slice(1);
+  if ('mps'.includes(s)) return String(n);
+  if (s === 'w') return 'ESWN'[n - 1];
+  if (s === 'd') return ['R', 'G', 'Wh'][n - 1];
+  return '';
+}
+const svgCache = new Map();
+function tileSVG(t, back) {
+  const T = THEMES[prefs.theme] || THEMES.classic;
+  const key = prefs.theme + prefs.face + prefs.labels + (back ? 'BACK' : t);
+  if (svgCache.has(key)) return svgCache.get(key);
+  let inner;
+  if (back) inner = `<rect x=".5" y="2.5" width="39" height="53" rx="5" fill="${T.edge}" opacity=".8"/><rect x=".5" y=".5" width="39" height="51" rx="5" fill="${T.back}"/><rect x="5" y="5" width="30" height="42" rx="3" fill="${T.back2}"/>`;
+  else {
+    const easy = prefs.face === 'easy';
+    let content = easy ? easyContent(t, T) : tradContent(t, T);
+    const bonus = t[0] === 'f' || t[0] === 'x';
+    if (!easy && bonus) content += txt(7, 11, 9, T.ink, t.slice(1), 'font-family="Lexend,sans-serif" font-weight="800"');
+    else if (!easy && prefs.labels && cornerLabel(t)) {
+      content = `<g transform="translate(6,9) scale(.74)">${content}</g>` + `<text x="3.2" y="9.4" font-size="8.6" font-weight="800" fill="${T.ink}" opacity=".85" font-family="Lexend,sans-serif">${cornerLabel(t)}</text>`;
+    }
+    inner = `<rect x=".5" y="2.5" width="39" height="53" rx="5" fill="${T.edge}"/><rect x=".5" y=".5" width="39" height="51" rx="5" fill="${T.face}" stroke="rgba(0,0,0,.2)"/>${content}`;
+  }
+  const svg = `<svg viewBox="0 0 40 56" aria-hidden="true">${inner}</svg>`;
+  svgCache.set(key, svg);
+  return svg;
+}
+function tileHTML(t, cls, attrs) {
+  const label = t ? MJ.tileName(t) : 'Hidden tile';
+  const tag = attrs && attrs.includes('data-act') ? 'button' : 'span';
+  return `<${tag} class="tile ${cls || ''}" ${attrs || ''} ${tag === 'span' ? 'role="img"' : ''} aria-label="${esc(label)}" title="${esc(label)}">${tileSVG(t, !t)}</${tag}>`;
+}
+const meldHTML = (m, cls) => `<span class="meld">${m.tiles.map((t, i) => tileHTML(m.concealed && (i === 0 || i === 3) ? null : t, cls)).join('')}</span>`;
+
+// ---------------- app state ----------------
+let pid = store.get('mj_pid', '');
+if (!pid) { pid = 'p' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); store.set('mj_pid', pid); }
+const app = { mode: null, code: null, st: null, db: null, dbReady: false, sel: null, modal: null, seq: 0, pending: 0, sentAt: 0, lastErrSeq: 0, unsub: [] };
+const host = { st: null, writing: false, dirty: false, botTimer: null, beat: null, lastWrite: 0 };
+
+function toast(msg) {
+  const old = $('.toast'); if (old) old.remove();
+  const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg; document.body.appendChild(d);
+  setTimeout(() => d.remove(), 3800);
+}
+const S = () => app.st;
+const mySeat = () => (S() ? MJ.seatOf(S(), pid) : -1);
+const isHost = () => S() && S().hostId === pid;
+function fmtMoney(v, sign) {
+  const cur = (S() && S().settings.currency) || '$';
+  const a = Math.abs(v).toFixed(2);
+  return (sign ? (v > 0 ? '+' : v < 0 ? '−' : '') : v < 0 ? '−' : '') + cur + a;
+}
+const moneyCls = v => (v > 0 ? 'pos' : v < 0 ? 'neg' : '');
+const fmtPts = p => (Number.isInteger(p) ? String(p) : p.toFixed(2).replace(/0$/, ''));
+
+// ---------------- hosting (this browser runs the rules) ----------------
+// NET is 'db' (Claude artifact: shared database) or 'peer' (any website: direct browser-to-browser via PeerJS)
+function hostApply(fromPid, action, seq) {
+  const st = host.st;
+  const r = MJ.act(st, fromPid, action) || {};
+  st.acks[fromPid] = seq != null ? seq : (st.acks[fromPid] || 0) + 1;
+  if (r.error) st.errors[fromPid] = { msg: r.error, seq: st.acks[fromPid] };
+  st.v++;
+  if (fromPid === pid) { app.seq = st.acks[pid]; if (r.error) toast(r.error); }
+  hostChanged();
+  return r;
+}
+function hostChanged() {
+  app.st = host.st;
+  render();
+  publish();
+  scheduleBots();
+}
+function scheduleBots() {
+  if (host.botTimer || !host.st || !MJ.botAction(host.st)) return;
+  host.botTimer = setTimeout(() => {
+    host.botTimer = null;
+    if (!host.st) return;
+    try { MJ.runBot(host.st); } catch (e) { console.error(e); }
+    host.st.v++;
+    hostChanged();
+  }, BOT_DELAY);
+}
+function publish() {
+  if (app.mode !== 'online' || !host.st) return;
+  if (NET === 'peer') {
+    peerBroadcast();
+    store.set('mj_host_' + app.code, host.st);
+  } else queueWrite();
+}
+async function queueWrite() {
+  if (app.mode !== 'online' || !host.st) return;
+  if (host.writing) { host.dirty = true; return; }
+  host.writing = true;
+  const wait = 220 - (Date.now() - host.lastWrite);
+  if (wait > 0) await new Promise(r => setTimeout(r, wait));
+  host.dirty = false;
+  try {
+    if (Date.now() - host.lastWrite > 10000) {
+      // after a pause (e.g. a backgrounded phone), make sure nobody took over before writing
+      const cur = await app.db.doc('rooms/' + app.code).get();
+      if (cur.exists && cur.data().hostId !== pid) { host.writing = false; stepDown(); app.st = cur.data(); render(); return; }
+    }
+    if (!host.st) { host.writing = false; return; }
+    host.lastWrite = Date.now();
+    await app.db.doc('rooms/' + app.code).set(JSON.parse(JSON.stringify(host.st)));
+  } catch (e) { console.error(e); toast('Sync problem: ' + (e && e.message ? e.message : 'write failed')); }
+  host.writing = false;
+  if (host.dirty) queueWrite();
+}
+function becomeHost(st) {
+  host.st = JSON.parse(JSON.stringify(st));
+  host.st.hostId = pid;
+  host.st.hostBeat = Date.now();
+  app.st = host.st;
+  app.seq = Math.max(app.seq, host.st.acks[pid] || 0);
+  if (app.mode === 'online' && NET === 'db') {
+    const col = app.db.collection('rooms/' + app.code + '/intents');
+    const un = col.onSnapshot(qs => {
+      if (!host.st) return;
+      const list = (qs.docs || []).map(d => d.data()).filter(it => it && it.pid && it.action);
+      list.sort((a, b) => (a.at || 0) - (b.at || 0));
+      for (const it of list) if ((host.st.acks[it.pid] || 0) < it.seq) hostApply(it.pid, it.action, it.seq);
+    }, e => console.error(e));
+    host.unsubIntents = typeof un === 'function' ? un : null;
+    clearInterval(host.beat);
+    host.beat = setInterval(() => { if (host.st) { host.st.hostBeat = Date.now(); queueWrite(); } }, 15000);
+    queueWrite();
+  }
+  scheduleBots();
+}
+function stepDown() {
+  if (host.unsubIntents) host.unsubIntents();
+  clearInterval(host.beat); clearTimeout(host.botTimer);
+  host.st = null; host.botTimer = null; host.unsubIntents = null;
+}
+
+// ---------------- peer-to-peer transport ----------------
+const P = { peer: null, conns: new Map(), conn: null, retry: null, joined: false };
+const peerId = code => 'mahjongnight-v1-' + code.toLowerCase();
+function loadPeerLib() {
+  if (window.Peer) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
+    s.onload = res; s.onerror = () => rej(new Error('Could not load the connection library. Check your internet connection.'));
+    document.head.appendChild(s);
+  });
+}
+// each player only receives their own tiles
+function viewFor(st, viewer) {
+  const v = JSON.parse(JSON.stringify(st));
+  const g = v.game;
+  if (g && v.phase === 'playing') {
+    const seat = MJ.seatOf(v, viewer);
+    for (let s = 0; s < 4; s++) if (s !== seat) g.hands[s] = g.hands[s].map(() => '?');
+    g.wall = g.wall.map(() => '?');
+    if (g.turn !== seat) g.drawn = null;
+    if (g.claim) { const mine = g.claim.opts[seat]; g.claim.opts = mine ? { [seat]: mine } : {}; g.claim.resp = seat >= 0 && g.claim.resp[seat] ? { [seat]: g.claim.resp[seat] } : {}; }
+  } else if (g) { g.wall = g.wall.map(() => '?'); }
+  for (const k of Object.keys(v.errors || {})) if (k !== viewer) delete v.errors[k];
+  return v;
+}
+function peerSendTo(conn) {
+  if (!host.st || !conn.open) return;
+  try { conn.send({ type: 'state', st: viewFor(host.st, P.conns.get(conn)) }); } catch (e) { console.warn(e); }
+}
+function peerBroadcast() { for (const c of P.conns.keys()) peerSendTo(c); }
+async function peerHost(code) {
+  await loadPeerLib();
+  return new Promise((res, rej) => {
+    const peer = new Peer(peerId(code));
+    let opened = false;
+    peer.on('open', () => { opened = true; P.peer = peer; res(); });
+    peer.on('error', e => { if (!opened) { peer.destroy(); rej(e); } else console.warn('peer', e.type); });
+    peer.on('disconnected', () => setTimeout(() => { if (!peer.destroyed) peer.reconnect(); }, 1500));
+    peer.on('connection', conn => {
+      conn.on('open', () => { P.conns.set(conn, null); peerSendTo(conn); });
+      conn.on('data', m => {
+        if (!m || !host.st || typeof m.pid !== 'string') return;
+        P.conns.set(conn, m.pid.slice(0, 40));
+        if (m.type === 'intent' && m.action && (host.st.acks[m.pid] || 0) < m.seq) hostApply(m.pid, m.action, m.seq);
+        else peerSendTo(conn);
+      });
+      conn.on('close', () => P.conns.delete(conn));
+      conn.on('error', () => P.conns.delete(conn));
+    });
+  });
+}
+async function peerJoin(code) {
+  await loadPeerLib();
+  return new Promise((res, rej) => {
+    const peer = new Peer();
+    P.peer = peer; P.joined = false;
+    let settled = false;
+    const fail = msg => { if (!settled) { settled = true; peer.destroy(); P.peer = null; rej(new Error(msg)); } };
+    const retry = () => {
+      clearTimeout(P.retry);
+      P.retry = setTimeout(() => { if (app.mode === 'online' && P.peer === peer && !peer.destroyed) connect(); }, 3000);
+    };
+    const connect = () => {
+      const conn = peer.connect(peerId(code), { reliable: true });
+      P.conn = conn;
+      conn.on('open', () => { app.connected = true; conn.send({ type: 'hello', pid }); render(); });
+      conn.on('data', m => {
+        if (!m || m.type !== 'state') return;
+        onRoomState(m.st);
+        if (!settled) { settled = true; P.joined = true; res(m.st); }
+      });
+      conn.on('close', () => { app.connected = false; render(); retry(); });
+      conn.on('error', () => { app.connected = false; retry(); });
+    };
+    peer.on('open', connect);
+    peer.on('error', e => {
+      if (e.type === 'peer-unavailable') { if (!settled) fail('No room with code ' + code + ' — or its host has closed the page.'); else { app.connected = false; render(); retry(); } }
+      else if (!settled && (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error')) fail('Could not reach the connection server. Check your internet.');
+      else console.warn('peer', e.type);
+    });
+    peer.on('disconnected', () => setTimeout(() => { if (!peer.destroyed) peer.reconnect(); }, 1500));
+    setTimeout(() => fail('Timed out reaching room ' + code + '.'), 20000);
+  });
+}
+
+// ---------------- sending actions ----------------
+async function send(action) {
+  if (host.st) { hostApply(pid, action); return; }
+  if (app.mode !== 'online') return;
+  if (app.pending) return;
+  const seq = Math.max(app.seq, (S() && S().acks[pid]) || 0) + 1;
+  app.seq = seq; app.pending = seq; app.sentAt = Date.now();
+  render();
+  try {
+    if (NET === 'peer') {
+      if (!P.conn || !P.conn.open) throw new Error('offline');
+      P.conn.send({ type: 'intent', pid, seq, action });
+    } else {
+      await app.db.doc('rooms/' + app.code + '/intents/' + pid).set({ pid, seq, action, at: Date.now() });
+    }
+  } catch (e) {
+    app.pending = 0; render();
+    toast(NET === 'peer' ? 'Not connected to the host right now — try again in a moment.' : "Couldn't send your move. You may need edit access to this page — ask the person who shared it.");
+    return;
+  }
+  setTimeout(() => { if (app.pending === seq) { app.pending = 0; render(); toast("The host's browser didn't respond yet." + (NET === 'db' ? ' If they closed the page, use Take over hosting.' : ' Ask them to keep the game open on screen.')); } }, 12000);
+}
+
+// ---------------- connecting ----------------
+async function getDb() {
+  if (NET !== 'db') return null;
+  for (let i = 0; i < 40 && !(window.claude && window.claude.use); i++) await new Promise(r => setTimeout(r, 100));
+  if (!(window.claude && window.claude.use)) return null;
+  try { return await window.claude.use('db'); } catch (e) { return null; }
+}
+function genCode() {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  let s = ''; for (let i = 0; i < 4; i++) s += A[Math.floor(Math.random() * A.length)];
+  return s;
+}
+function cleanup() {
+  for (const u of app.unsub) try { u(); } catch (e) {}
+  app.unsub = [];
+  stepDown();
+  clearTimeout(P.retry);
+  if (P.peer) { try { P.peer.destroy(); } catch (e) {} }
+  P.peer = null; P.conn = null; P.conns.clear();
+  app.mode = null; app.code = null; app.st = null; app.sel = null; app.pending = 0; app.modal = null; app.connected = false;
+}
+function onRoomState(st) {
+  app.st = st;
+  if (app.pending && (st.acks[pid] || 0) >= app.pending) {
+    const er = st.errors && st.errors[pid];
+    if (er && er.seq === app.pending && er.seq !== app.lastErrSeq) { app.lastErrSeq = er.seq; toast(er.msg); }
+    app.pending = 0;
+  }
+  render();
+}
+function subscribeRoom(code) {
+  const un = app.db.doc('rooms/' + code).onSnapshot(snap => {
+    if (!snap.exists) { if (!host.st) { toast('That room no longer exists.'); cleanup(); render(); } return; }
+    const st = snap.data();
+    if (host.st) {
+      if (st.hostId !== pid) { stepDown(); } else return;
+    }
+    if (st.hostId === pid) { becomeHost(st); render(); return; }
+    onRoomState(st);
+  }, e => { console.error(e); toast('Lost connection to the room.'); });
+  if (typeof un === 'function') app.unsub.push(un);
+}
+const onlineReady = () => NET === 'peer' || !!app.db;
+async function createRoom() {
+  const name = readName(); if (!name) return;
+  if (!onlineReady()) return toast('Online rooms need you signed in to Claude. Try practice mode.');
+  app.busy = 'Creating room…'; render();
+  try {
+    if (NET === 'peer') {
+      let code, ok = false;
+      for (let tries = 0; tries < 5 && !ok; tries++) {
+        code = genCode();
+        try { await peerHost(code); ok = true; } catch (e) { if (e.type !== 'unavailable-id') throw e; }
+      }
+      if (!ok) throw new Error('No free room code — try again.');
+      app.mode = 'online'; app.code = code;
+      becomeHost(MJ.newRoom(code, pid, name));
+    } else {
+      let code, tries = 0;
+      do { code = genCode(); tries++; } while ((await app.db.doc('rooms/' + code).get()).exists && tries < 6);
+      const st = MJ.newRoom(code, pid, name);
+      await app.db.doc('rooms/' + code).set(st);
+      app.mode = 'online'; app.code = code;
+      becomeHost(st);
+      subscribeRoom(code);
+    }
+    prefs.lastRoom = app.code; savePrefs();
+  } catch (e) {
+    console.error(e);
+    cleanup();
+    toast(NET === 'peer' ? "Couldn't create the room: " + (e.message || e.type || 'connection failed') : "Couldn't create the room — you may not have edit access to this page.");
+  }
+  app.busy = ''; render();
+}
+async function joinRoom(code) {
+  const name = readName(); if (!name) return;
+  code = String(code || '').toUpperCase().replace(/[^A-Z]/g, '');
+  if (code.length !== 4) return toast('Room codes are 4 letters.');
+  if (!onlineReady()) return toast('Online rooms need you signed in to Claude.');
+  app.busy = 'Joining ' + code + '…'; render();
+  try {
+    if (NET === 'peer') {
+      // were we hosting this room before a refresh? pick it back up
+      const saved = store.get('mj_host_' + code, null);
+      if (saved && saved.hostId === pid) {
+        let hosted = false;
+        for (let i = 0; i < 4 && !hosted; i++) {
+          try { await peerHost(code); hosted = true; } catch (e) { if (e.type !== 'unavailable-id') throw e; await new Promise(r => setTimeout(r, 2500)); }
+        }
+        if (hosted) {
+          app.mode = 'online'; app.code = code;
+          becomeHost(saved); hostChanged();
+          if (MJ.seatOf(host.st, pid) >= 0) hostApply(pid, { type: 'join', name });
+          app.busy = ''; render(); return;
+        }
+      }
+      app.mode = 'online'; app.code = code;
+      const st = await peerJoin(code);
+      app.seq = st.acks[pid] || 0;
+      const seat = MJ.seatOf(st, pid);
+      if (seat < 0 || st.seats[seat].name !== name) send({ type: 'join', name });
+    } else {
+      const snap = await app.db.doc('rooms/' + code).get();
+      if (!snap.exists) throw new Error('No room with code ' + code + '.');
+      const st = snap.data();
+      app.mode = 'online'; app.code = code;
+      app.seq = st.acks[pid] || 0;
+      subscribeRoom(code);
+      if (st.hostId === pid) becomeHost(st); else app.st = st;
+      const seat = MJ.seatOf(st, pid);
+      if (seat < 0 || st.seats[seat].name !== name) send({ type: 'join', name });
+    }
+    prefs.lastRoom = code; savePrefs();
+  } catch (e) {
+    console.error(e);
+    cleanup();
+    toast(e.message || "Couldn't open that room.");
+  }
+  app.busy = ''; render();
+}
+function startLocal() {
+  const name = readName(); if (!name) return;
+  cleanup();
+  app.mode = 'local'; app.code = 'PRACTICE';
+  const st = MJ.newRoom('PRACTICE', pid, name);
+  host.st = st; app.st = st;
+  render();
+}
+
+function readName() {
+  const el = $('#nm');
+  const name = (el ? el.value : prefs.name).trim().slice(0, 18);
+  if (!name) { toast('Enter your name first.'); if (el) el.focus(); return ''; }
+  prefs.name = name; savePrefs();
+  return name;
+}
+
+// ---------------- render ----------------
+function render() {
+  applySize();
+  const st = S();
+  if (app.modal === 'hideResult' && (!st || st.phase === 'playing' || st.phase === 'lobby')) app.modal = null;
+  const chip = $('#roomchip');
+  chip.textContent = app.mode === 'online' ? 'Room ' + app.code : app.mode === 'local' ? 'Practice' : '';
+  const root = $('#app');
+  const focusId = document.activeElement && document.activeElement.id;
+  if (!app.mode || !st) root.innerHTML = homeHTML();
+  else if (st.phase === 'lobby') root.innerHTML = lobbyHTML(st);
+  else root.innerHTML = tableHTML(st);
+  if (focusId && document.getElementById(focusId) && ['nm', 'code', 'perPoint'].includes(focusId)) {
+    const el = document.getElementById(focusId); el.focus();
+    try { const n = el.value.length; el.setSelectionRange(n, n); } catch (e) {}
+  }
+  renderModal();
+}
+
+function homeHTML() {
+  const hash = (location.hash || '').slice(1).toUpperCase();
+  return `<section class="home">
+    <div class="fan">${['d1', 'w1', 'm8', 'p5', 's1', 'd2'].map(t => tileHTML(t)).join('')}</div>
+    <div><h1>Mahjong Night</h1><p class="sub">Hong Kong rules for the family table, wherever everyone is. One person creates a room, everyone else joins with the 4-letter code.</p></div>
+    <label for="nm">Your name<input id="nm" maxlength="18" autocomplete="nickname" value="${esc(prefs.name)}" placeholder="e.g. Grandma"></label>
+    <button class="primary" data-act="create">Create a room</button>
+    <div class="join"><input id="code" maxlength="4" placeholder="CODE" autocapitalize="characters" aria-label="Room code" value="${esc(/^[A-Z]{4}$/.test(hash) ? hash : '')}"><button class="gold" data-act="join">Join</button></div>
+    ${prefs.lastRoom && prefs.lastRoom !== 'PRACTICE' ? `<button data-act="rejoin">Rejoin room ${esc(prefs.lastRoom)}</button>` : ''}
+    <button data-act="local">Practice offline against 3 bots</button>
+    ${app.busy ? `<p class="note"><b>${esc(app.busy)}</b></p>` : ''}
+    <p class="note">${NET === 'peer' ? 'Send everyone this website link and your room code — no accounts needed. The person who creates the room is the host: keep their screen on and the page open while you play (a computer is best). Empty seats are filled by bots.' : app.dbReady ? (app.db ? 'Everyone needs this page and must be signed in to Claude with permission to edit it (share it from the Share button, not view-only). Empty seats are filled by bots.' : 'Online rooms are unavailable here — you need to be signed in to Claude on this page. Practice mode still works.') : 'Connecting…'}</p>
+  </section>`;
+}
+
+const WIND_CH = ['E', 'S', 'W', 'N'];
+function payoutRows(s) {
+  return [s.minFaan, 3, 5, 7, 10, 13].filter((f, i, a) => f <= s.maxFaan && a.indexOf(f) === i && f >= s.minFaan).map(f => {
+    const P = MJ.points(f, s);
+    return `<tr><td>${f} faan${f === s.maxFaan ? ' (limit)' : ''}</td><td>${fmtPts(P)}</td><td>${fmtMoney(P * s.perPoint)}</td><td>${fmtMoney(P / 2 * s.perPoint)} ×3</td></tr>`;
+  }).join('');
+}
+function lobbyHTML(st) {
+  const s = st.settings, h = isHost();
+  const seats = st.seats.map((p, i) => `<div class="seat"><span class="w">${WIND_CH[i]}</span>
+    <span class="n">${p ? esc(p.name) + (p.pid === st.hostId ? ' <span class="badge">host</span>' : '') + (p.pid === pid ? ' <span class="badge">you</span>' : '') : '<span class="note">Empty — a bot will play</span>'}</span>
+    ${h ? `<button data-act="swap" data-seat="${i}" aria-label="Move down a seat">Move ↓</button>` : ''}
+    ${h && p && p.pid !== st.hostId ? `<button data-act="kick" data-seat="${i}">Remove</button>` : ''}</div>`).join('');
+  const opt = (key, val, label) => `<button data-act="set" data-k="${key}" data-v="${val}" aria-pressed="${String(s[key]) === String(val)}" ${h ? '' : 'disabled'}>${label}</button>`;
+  const humans = st.seats.filter(Boolean).length;
+  const me = mySeat();
+  return `<section class="lobby">
+    <div class="card">
+      ${app.mode === 'online' ? `<p class="note" style="margin:0 0 4px">Room code</p><div class="row"><span class="code">${esc(st.code)}</span><button data-act="copy">Copy code</button></div>
+      <p class="note">${NET === 'peer' ? 'Everyone opens this website, types their name and this code. ' + (isHost() ? 'You are the host — keep this page open and on screen during the game.' : '') : 'Everyone opens this page, signs in to Claude, enters their name and this code.'}</p>` : '<h2>Practice table</h2><p class="note">Just you and three bots. Nothing is saved.</p>'}
+      <h2 style="margin-top:14px">Seats</h2>
+      ${seats}
+      <p class="note">Seat order is turn order. East deals first.</p>
+      ${me < 0 ? '<p class="note">Joining…</p>' : ''}
+      <div class="row" style="margin-top:10px">
+        ${h ? `<button class="primary" data-act="start">Start game${humans < 4 ? ' · ' + (4 - humans) + ' bot' + (4 - humans > 1 ? 's' : '') : ''}</button>` : '<span class="note">Waiting for the host to start…</span>'}
+        <button data-act="leave">Leave</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Table stakes ${h ? '' : '<span class="note">(set by host)</span>'}</h2>
+      <div class="set"><span>Play money per point</span>
+        <div class="row"><select id="currency" aria-label="Currency" ${h ? '' : 'disabled'}>${['$', '£', '€', '¥', 'HK$', '🪙'].map(c => `<option ${c === s.currency ? 'selected' : ''}>${c}</option>`).join('')}</select>
+        <input id="perPoint" type="number" inputmode="decimal" min="0" step="0.05" value="${s.perPoint}" style="width:120px" aria-label="Amount per point" ${h ? '' : 'disabled'}></div></div>
+      <div class="set"><span>Minimum faan to win</span><div class="opts">${opt('minFaan', 0, '0 (any hand)')}${opt('minFaan', 1, '1')}${opt('minFaan', 3, '3 (classic)')}</div></div>
+      <div class="set"><span>Faan limit (max hand)</span><div class="opts">${opt('maxFaan', 8, '8')}${opt('maxFaan', 10, '10')}${opt('maxFaan', 13, '13')}</div></div>
+      <div class="set"><span>Payout table</span><div class="opts">${opt('table', 'half', 'Half-spicy 半辣')}${opt('table', 'full', 'Full-spicy 全辣')}</div></div>
+      <div class="set"><span>Who pays on a discard win</span><div class="opts">${opt('payMode', 'full', 'Discarder pays all')}${opt('payMode', 'half', 'Shared: discarder ½, others ¼')}</div></div>
+      <div class="set"><span>Game length</span><div class="opts">${opt('rounds', 1, 'East round')}${opt('rounds', 2, 'East + South')}${opt('rounds', 4, 'Full 4 winds')}${opt('rounds', 0, 'Until we stop')}</div></div>
+      <table class="pay"><thead><tr><th>Hand</th><th>Points</th><th>Discard win</th><th>Self-drawn</th></tr></thead><tbody>${payoutRows(s)}</tbody></table>
+      <p class="note">Self-drawn wins: each of the other three pays half the points.</p>
+    </div>
+  </section>`;
+}
+
+function relSeats(me) { const b = me < 0 ? 0 : me; return { me: b, right: (b + 1) % 4, across: (b + 2) % 4, left: (b + 3) % 4 }; }
+function seatTag(st, s) {
+  const w = MJ.seatWind(st, s);
+  return `<span class="badge ${s === st.round.dealer ? 'd' : ''}" title="${MJ.WIND_NAMES[w]} seat${s === st.round.dealer ? ' (dealer)' : ''}">${WIND_CH[w]}</span>`;
+}
+function oppHTML(st, s, pos, area) {
+  const g = st.game, p = st.seats[s];
+  const turn = g && g.stage === 'discard' && g.turn === s && st.phase === 'playing';
+  const bal = st.balances[s];
+  const arrow = { Left: '◀', Across: '▲', Right: '▶' }[pos];
+  return `<div class="opp ${area} ${turn ? 'turn' : ''}">
+    <div class="top">${seatTag(st, s)}<span class="nm">${esc(p.name)}</span><span class="note" aria-label="${pos}">${arrow}</span></div>
+    <div class="top"><span class="note" title="${pos}">${g ? g.hands[s].length : 0} tiles</span><span class="money ${moneyCls(bal)}" style="margin-left:auto;font-size:13px">${fmtMoney(bal, true)}</span></div>
+    ${g && (g.melds[s].length || g.flowers[s].length) ? `<div class="ptiles">${g.melds[s].map(m => meldHTML(m, 'xs')).join('')}${g.flowers[s].map(t => tileHTML(t, 'xs')).join('')}</div>` : ''}
+  </div>`;
+}
+const ringSide = s => (4 - s) % 4;
+function boardHTML(st, me) {
+  const g = st.game;
+  if (!g) return '';
+  const T = 7, L = (100 - 2 * T) / 18;
+  const back = g.back || 0, front = g.front != null ? g.front : 144 - g.wall.length - back;
+  const dice = (g.dice || [3, 2, 2]).reduce((a, b) => a + b, 0);
+  const breakAt = (ringSide(st.round.dealer) * 18 + (dice % 18)) % 72;
+  const nextFront = (breakAt + Math.floor(front / 2)) % 72;
+  const base = me < 0 ? 0 : me;
+  const cl = x => Math.max(0, Math.min(2, x));
+  let stacks = '';
+  for (let r = 0; r < 72; r++) {
+    const k = Math.floor(r / 18), j = r % 18, rel = ((4 - k) % 4 - base + 4) % 4;
+    const left = Math.max(0, 2 - cl(front - 2 * ((r - breakAt + 72) % 72)) - cl(back - 2 * ((breakAt - 1 - r + 72) % 72)));
+    if (!left) continue;
+    let x, y, w, h;
+    if (rel === 0) { x = T + (17 - j) * L; y = 100 - T; w = L; h = T; }
+    else if (rel === 3) { x = 0; y = T + (17 - j) * L; w = T; h = L; }
+    else if (rel === 2) { x = T + j * L; y = 0; w = L; h = T; }
+    else { x = 100 - T; y = T + j * L; w = T; h = L; }
+    stacks += `<i class="stk h${left}${r === nextFront && st.phase === 'playing' ? ' nx' : ''}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;width:${w.toFixed(2)}%;height:${h.toFixed(2)}%"></i>`;
+  }
+  const pile = (g.pile || []).filter(p => !p.claimed);
+  const lastP = g.pile && g.pile.length ? g.pile[g.pile.length - 1] : null;
+  const pileHTML = pile.map(p => tileHTML(p.t, p === lastP && st.phase === 'playing' ? 'last' : '')).join('');
+  const turnRel = st.phase === 'playing' && g.stage === 'discard' ? (g.turn - base + 4) % 4 : -1;
+  const Th = THEMES[prefs.theme] || THEMES.classic;
+  return `<div class="bwrap"><div class="board" style="--wb:${Th.back};--wb2:${Th.edge}" role="img" aria-label="Table: ${g.wall.length} tiles left in the wall, ${pile.length} discards">
+    <div class="compass" aria-hidden="true"><span>${'東南西北'[st.round.prevailing]}</span><small>${g.wall.length} left · dice ${dice}</small></div>
+    ${stacks}${turnRel >= 0 ? `<b class="turnbar r${turnRel}"></b>` : ''}
+    <div class="center ${pile.length > 84 ? 'dense' : ''}">${pileHTML}</div>
+  </div></div>`;
+}
+function tableHTML(st) {
+  const g = st.game, me = mySeat(), R = relSeats(me);
+  const host_off = NET === 'db' && !isHost() && app.mode === 'online' && Date.now() - (st.hostBeat || 0) > 50000 && me >= 0;
+  const info = `<div class="info"><span><b>${MJ.WIND_NAMES[st.round.prevailing]}</b> round</span><span>Hand <b>${st.round.handNo}</b>${st.round.streak ? ' · dealer repeat ' + st.round.streak : ''}</span><span>Wall <b>${g ? g.wall.length : 0}</b></span>
+    <span>${esc(st.settings.currency)}${st.settings.perPoint}/pt · min ${st.settings.minFaan} faan</span>
+    <button data-act="scores" style="min-height:34px;font-size:13px;margin-left:auto">Scores</button>${isHost() ? '<button data-act="endGame" style="min-height:34px;font-size:13px">End game</button>' : ''}</div>`;
+  const arena = `<div class="arena">${oppHTML(st, R.left, 'Left', 'p-left')}${oppHTML(st, R.across, 'Across', 'p-top')}${oppHTML(st, R.right, 'Right', 'p-right')}${boardHTML(st, me)}</div>`;
+  const log = g ? `<div class="log" aria-live="polite">${g.log.slice(-2).map(esc).join(' · ')}</div>` : '';
+  return `<section class="table">
+    ${NET === 'peer' && app.mode === 'online' && !isHost() && !app.connected ? `<div class="banner"><span>Reconnecting to the host… (they need to keep the game open on screen)</span></div>` : ''}
+    ${host_off ? `<div class="banner"><span>The host's browser seems to be away. Anyone can pick up hosting and the game continues.</span><button class="gold" data-act="takeover">Take over hosting</button></div>` : ''}
+    ${info}${arena}${log}
+    ${actionBarHTML(st, me)}
+    ${me >= 0 ? mineHTML(st, me) : '<p class="note">You are watching this game.</p>'}
+  </section>`;
+}
+
+function actionBarHTML(st, me) {
+  const g = st.game;
+  if (!g || st.phase !== 'playing' || me < 0) return '';
+  const busy = !!app.pending;
+  if (g.stage === 'claim' && g.claim) {
+    const o = g.claim.opts[me];
+    if (o && !g.claim.resp[me]) {
+      const t = g.claim.tile, rob = g.claim.kind === 'rob';
+      const btns = [];
+      if (o.win) btns.push(`<button class="primary" data-act="claim" data-c="win" ${busy ? 'disabled' : ''}>Mahjong! ${o.win.faan} faan · ${fmtMoney(MJ.points(o.win.faan, st.settings) * st.settings.perPoint, true)}</button>`);
+      if (o.kong) btns.push(`<button class="gold" data-act="claim" data-c="kong" ${busy ? 'disabled' : ''}>Kong</button>`);
+      if (o.pung) btns.push(`<button class="gold" data-act="claim" data-c="pung" ${busy ? 'disabled' : ''}>Pung</button>`);
+      for (const k of o.chows) btns.push(`<button data-act="claim" data-c="chow" data-k="${k}" ${busy ? 'disabled' : ''} aria-label="Chow ${[0, 1, 2].map(j => MJ.tileName(MJ.KIND[k + j])).join(', ')}">Chow <span class="meld" style="vertical-align:middle">${[0, 1, 2].map(j => tileHTML(MJ.KIND[k + j], 'xs')).join('')}</span></button>`);
+      btns.push(`<button data-act="claim" data-c="pass" ${busy ? 'disabled' : ''}>Pass</button>`);
+      return `<div class="bar you"><div class="row"><span class="msg">${rob ? esc(MJ.nameOf(st, g.claim.from)) + ' is adding to a kong — rob it?' : esc(MJ.nameOf(st, g.claim.from)) + ' discarded'}</span>${tileHTML(t, 'sm')}</div><div class="row">${btns.join('')}</div></div>`;
+    }
+    return `<div class="bar"><span class="msg note">${o ? 'Waiting for the others…' : 'Players are deciding whether to claim the discard…'}</span></div>`;
+  }
+  if (g.stage === 'discard' && g.turn === me) {
+    const so = MJ.selfOptions(st, me);
+    const btns = [];
+    if (so && so.win) btns.push(`<button class="primary" data-act="selfWin" ${busy ? 'disabled' : ''}>Mahjong! Self-drawn · ${so.win.faan} faan</button>`);
+    if (so) for (const k of so.kongs) btns.push(`<button class="gold" data-act="kong" data-t="${k.t}" ${busy ? 'disabled' : ''}>${k.kind === 'add' ? 'Add to kong' : 'Concealed kong'} <span class="meld" style="vertical-align:middle">${tileHTML(k.t, 'xs')}</span></button>`);
+    const sel = app.sel && g.hands[me][app.sel.i] === app.sel.t ? app.sel : null;
+    btns.push(`<button class="${so && so.win ? '' : 'primary'}" data-act="discard" ${!sel || busy ? 'disabled' : ''}>${sel ? 'Discard ' + esc(MJ.tileName(sel.t)) : 'Pick a tile to discard'}</button>`);
+    const below = so && so.winBelowMin ? `<span class="note">Your hand is complete but worth only ${so.winBelowMin.faan} faan — the table minimum is ${st.settings.minFaan}.</span>` : '';
+    return `<div class="bar you"><span class="msg">Your turn — tap a tile, tap again to discard.</span>${below}<div class="row">${btns.join('')}</div></div>`;
+  }
+  return `<div class="bar"><span class="msg note">Waiting for ${esc(MJ.nameOf(st, g.turn))}…</span></div>`;
+}
+
+function mineHTML(st, me) {
+  const g = st.game;
+  if (!g) return '';
+  const hand = g.hands[me];
+  const myTurn = st.phase === 'playing' && g.stage === 'discard' && g.turn === me;
+  const drawnLast = myTurn && g.drawn && hand[hand.length - 1] === g.drawn;
+  if (app.sel && hand[app.sel.i] !== app.sel.t) app.sel = null;
+  const tiles = hand.map((t, i) => tileHTML(t, (app.sel && app.sel.i === i ? 'sel' : '') + (drawnLast && i === hand.length - 1 ? ' gapl' : ''), `data-act="tile" data-i="${i}"`)).join('');
+  const exposed = (g.melds[me].length || g.flowers[me].length) ? `<div class="row" style="gap:4px">${g.melds[me].map(m => meldHTML(m, 'sm')).join('')}${g.flowers[me].map(t => tileHTML(t, 'sm')).join('')}</div>` : '';
+  return `<div class="mine">
+    <div class="row" style="justify-content:space-between"><span>${seatTag(st, me)} <b>${esc(st.seats[me].name)}</b> <span class="note">(you)</span></span><span class="money ${moneyCls(st.balances[me])}"><b>${fmtMoney(st.balances[me], true)}</b></span></div>
+    ${exposed}
+    <div class="hand ${prefs.size === 'l' ? 'wrap' : ''}">${tiles}</div>
+    ${meterHTML(st, me)}
+  </div>`;
+}
+
+function waitRows(st, list) {
+  const s = st.settings;
+  return list.map(w => {
+    const ok = w.discard.faan >= s.minFaan || (w.self && w.self.faan >= s.minFaan);
+    const dP = MJ.points(w.discard.faan, s), sP = w.self ? MJ.points(w.self.faan, s) : 0;
+    const parts = [];
+    parts.push(w.discard.faan >= s.minFaan ? `Discard: <b>${w.discard.faan} faan</b> ${fmtMoney(dP * s.perPoint, true)}` : `Discard: ${w.discard.faan} faan (below min)`);
+    if (w.self) parts.push(w.self.faan >= s.minFaan ? `Self-draw: <b>${w.self.faan} faan</b> ${fmtMoney(sP * 1.5 * s.perPoint, true)}` : `Self-draw: ${w.self.faan} faan (below min)`);
+    return `<div class="wt ${ok ? '' : 'no'}">${tileHTML(w.t, 'sm')}<span>${parts.join(' · ')} <span class="note">· ${w.left} left</span></span></div>`;
+  }).join('');
+}
+function meterHTML(st, me) {
+  const g = st.game;
+  if (st.phase !== 'playing') return '';
+  const banked = MJ.bankedFaan(st, me);
+  const hand = g.hands[me];
+  const s = st.settings;
+  const chips = banked.items.map(i => `<span class="chip">${esc(i[0])} +${i[1]}</span>`).join('') || '<span class="chip">Nothing banked yet</span>';
+  let body = '';
+  let headline = '';
+  const myTurn = g.stage === 'discard' && g.turn === me;
+  if (myTurn) {
+    const so = MJ.selfOptions(st, me);
+    if (so && so.win) {
+      const P = MJ.points(so.win.faan, s);
+      headline = `${so.win.faan} faan <small>· winning hand now · ${fmtMoney(P * 1.5 * s.perPoint, true)} self-drawn</small>`;
+      body = `<div class="chips">${so.win.items.map(i => `<span class="chip">${esc(i[0])} +${i[1]}</span>`).join('')}${so.win.limits.map(l => `<span class="chip">${esc(l)} · limit</span>`).join('')}</div>`;
+    } else {
+      const sel = app.sel && hand[app.sel.i] === app.sel.t ? app.sel : null;
+      if (sel) {
+        const rest = hand.slice(); rest.splice(sel.i, 1);
+        const sh = MJ.handShanten(st, me, rest);
+        if (sh === 0) {
+          const ws = MJ.waits(st, me, rest);
+          headline = `${banked.faan} faan banked <small>· discard ${esc(MJ.tileName(sel.t))} → ready</small>`;
+          body = `<div class="waits">${waitRows(st, ws)}</div>`;
+        } else headline = `${banked.faan} faan banked <small>· discarding ${esc(MJ.tileName(sel.t))} leaves you ${sh} tile${sh > 1 ? 's' : ''} from ready</small>`;
+      } else {
+        // which discards leave the hand ready?
+        const ready = [];
+        let bestSh = 9;
+        for (const t of [...new Set(hand)]) {
+          const rest = hand.slice(); rest.splice(rest.indexOf(t), 1);
+          const sh = MJ.handShanten(st, me, rest);
+          bestSh = Math.min(bestSh, sh);
+          if (sh === 0) ready.push(t);
+        }
+        headline = `${banked.faan} faan banked <small>· ${ready.length ? 'you can be ready this turn' : 'best discard leaves you ' + bestSh + ' from ready'}</small>`;
+        if (ready.length) body = `<div class="row" style="gap:4px"><span class="note">Ready after discarding:</span>${ready.map(t => tileHTML(t, 'xs')).join('')}<span class="note">(select one to see payouts)</span></div>`;
+      }
+    }
+  } else {
+    const sh = MJ.handShanten(st, me, hand);
+    const ws0 = sh === 0 ? MJ.waits(st, me, hand) : [];
+    if (sh === 0 && ws0.length) {
+      const ws = ws0;
+      const best = Math.max(...ws.map(w => Math.max(w.discard.faan, w.self ? w.self.faan : 0)));
+      headline = `Ready! <small>· up to ${best} faan · ${banked.faan} banked</small>`;
+      body = `<div class="waits">${waitRows(st, ws)}</div>`;
+    } else headline = `${banked.faan} faan banked <small>· ${sh} tile${sh > 1 ? 's' : ''} from ready</small>`;
+  }
+  return `<div class="meter" aria-live="polite"><span class="note">Hand value</span><div class="big">${headline}</div><div class="chips">${chips}</div>${body}
+    <span class="note">Minimum to win: ${s.minFaan} faan. Concealed, self-drawn and no-flower bonuses are added when you win.</span></div>`;
+}
+
+// ---------------- modals ----------------
+function renderModal() {
+  let m = $('.modal');
+  const st = S();
+  let html = '';
+  const showResult = st && (st.phase === 'roundEnd' || st.phase === 'gameOver') && app.modal !== 'hideResult' && !app.modal;
+  if (app.modal === 'appearance') html = appearanceHTML();
+  else if (app.modal === 'rules') html = rulesHTML();
+  else if (app.modal === 'scores' && st) html = scoresHTML(st);
+  else if (showResult) html = st.phase === 'gameOver' ? gameOverHTML(st) : resultHTML(st);
+  if (!html) { if (m) m.remove(); return; }
+  if (!m) { m = document.createElement('div'); m.className = 'modal'; document.body.appendChild(m); }
+  m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${html}</div>`;
+}
+function resultHTML(st) {
+  const r = st.result, me = mySeat();
+  const busy = !!app.pending;
+  let head, detail = '';
+  if (r.draw) { head = 'Draw game'; detail = '<p class="note">The wall ran out. No money changes hands and the dealer stays.</p>'; }
+  else {
+    const who = r.winner === me ? 'You win!' : esc(MJ.nameOf(st, r.winner)) + ' wins!';
+    head = `${who} <span class="note" style="font-size:16px">${r.selfDrawn ? 'Self-drawn' : 'Off ' + (r.from === me ? 'your' : esc(MJ.nameOf(st, r.from)) + "'s") + ' discard'}</span>`;
+    detail = `<div class="row" style="gap:4px">${r.melds.map(m => meldHTML(m, 'sm')).join('')}${r.hand.map(t => tileHTML(t, 'sm' + (t === r.winTile ? '' : ''))).join('')}${r.flowers.map(t => tileHTML(t, 'xs')).join('')}</div>
+      <div class="row" style="gap:6px"><span class="note">Winning tile</span>${tileHTML(r.winTile, 'sm last')}</div>
+      <div class="items">${r.items.map(i => `<div><span>${esc(i[0])}</span><b>${i[1]}</b></div>`).join('')}${r.limits.map(l => `<div><span>${esc(l)}</span><b>Limit</b></div>`).join('')}
+      <div><span><b>Total${r.capped ? ' (capped at ' + st.settings.maxFaan + ')' : ''}</b></span><b>${r.faan} faan = ${fmtPts(r.points)} pts</b></div></div>`;
+  }
+  const xfer = st.seats.map((p, i) => `<div><span>${esc(p.name)}${i === me ? ' (you)' : ''}</span><span class="money ${moneyCls(r.deltas[i])}">${r.deltas[i] ? fmtMoney(r.deltas[i], true) : '—'}</span><span class="money ${moneyCls(st.balances[i])}">${fmtMoney(st.balances[i], true)}</span></div>`).join('');
+  return `<div class="res-h">${head}</div>${detail}
+    <div class="xfer"><div class="note"><span>Player</span><span>This hand</span><span>Total</span></div>${xfer}</div>
+    <div class="row">${me >= 0 ? `<button class="primary" data-act="next" ${busy ? 'disabled' : ''}>Deal next hand</button>` : '<span class="note">Waiting for the next deal…</span>'}<button data-act="peek">View table</button>${isHost() ? '<button data-act="endGame">End game</button>' : ''}</div>`;
+}
+function gameOverHTML(st) {
+  const order = [0, 1, 2, 3].sort((a, b) => st.balances[b] - st.balances[a]);
+  return `<div class="res-h">Game over</div>
+    <div class="xfer">${order.map((i, n) => `<div><span>${n === 0 ? '🏆 ' : ''}${esc(st.seats[i].name)}</span><span></span><span class="money ${moneyCls(st.balances[i])}"><b>${fmtMoney(st.balances[i], true)}</b></span></div>`).join('')}</div>
+    <p class="note">${st.history.length} hands played.</p>
+    <div class="row">${isHost() ? '<button class="primary" data-act="start">Rematch</button><button data-act="toLobby">Back to lobby</button>' : '<span class="note">The host can start a rematch.</span>'}<button data-act="scores">Hand history</button><button data-act="leave">Leave room</button></div>`;
+}
+function scoresHTML(st) {
+  const cols = st.seats.map(p => `<th>${esc(p.name)}</th>`).join('');
+  const rows = st.history.slice().reverse().map(h => `<tr><td>${h.n}. ${esc(h.text)}</td>${h.deltas.map(d => `<td class="money ${moneyCls(d)}">${d ? fmtMoney(d, true) : '—'}</td>`).join('')}</tr>`).join('');
+  return `<button class="x" data-act="close">Close</button><h2>Scores</h2>
+    <div class="scroll"><table class="hist"><thead><tr><th>Hand</th>${cols}</tr></thead><tbody>
+    <tr><td><b>Totals</b></td>${st.balances.map(b => `<td class="money ${moneyCls(b)}"><b>${fmtMoney(b, true)}</b></td>`).join('')}</tr>${rows}</tbody></table></div>`;
+}
+function appearanceHTML() {
+  const sample = ['m3', 'p5', 's7', 'w1', 'd1', 'd3'];
+  const cur = prefs.theme;
+  const themes = Object.entries(THEMES).map(([k, T]) => {
+    prefs.theme = k;
+    const h = `<button data-act="theme" data-v="${k}" aria-pressed="${k === cur}"><b>${T.name}</b><span class="row">${sample.slice(0, 4).map(t => tileHTML(t)).join('')}</span></button>`;
+    return h;
+  }).join('');
+  prefs.theme = cur;
+  const pill = (key, val, label) => `<button data-act="pref" data-k="${key}" data-v="${val}" aria-pressed="${String(prefs[key]) === String(val)}">${label}</button>`;
+  return `<button class="x" data-act="close">Done</button><h2>Your tiles</h2><p class="note">Only changes what you see — everyone picks their own.</p>
+    <div class="themes">${themes}</div>
+    <div class="set"><span>Tile faces</span><div class="opts">${pill('face', 'trad', FACES.trad)}${pill('face', 'easy', FACES.easy)}</div></div>
+    <div class="set"><span>Corner numbers on traditional tiles</span><div class="opts">${pill('labels', true, 'On')}${pill('labels', false, 'Off')}</div></div>
+    <div class="set"><span>Tile size</span><div class="opts">${Object.entries(SIZES).map(([k, v]) => pill('size', k, v[0])).join('')}</div></div>
+    <div class="row" style="gap:3px">${['m1', 'm5', 'm9', 'p1', 'p8', 's1', 's9', 'w3', 'd2', 'f1', 'x3'].map(t => tileHTML(t)).join('')}${tileHTML(null)}</div>`;
+}
+function rulesHTML() {
+  const s = (S() && S().settings) || MJ.defaultSettings();
+  return `<button class="x" data-act="close">Close</button><div class="rules"><h2>Hong Kong rules, quickly</h2>
+  <p>144 tiles: three suits (characters, dots, bamboo) 1–9, four winds, three dragons, and eight flowers/seasons. Flowers are set aside when drawn and replaced from the back of the wall.</p>
+  <p>Win with four sets (chow = run of 3 in one suit, pung = 3 alike, kong = 4 alike) plus a pair. Claim a discard to Pung/Kong from anyone, Chow only from the player on your left. Mahjong beats Pung beats Chow; if two players can win, the one next in turn takes it. Only legal moves are ever offered.</p>
+  <p>Dealer stays on a win or a draw; otherwise the deal passes. This table needs at least <b>${s.minFaan} faan</b> to win; hands are capped at <b>${s.maxFaan}</b>.</p>
+  <h3>Faan</h3><ul>
+  <li>1 — Self-drawn · Concealed hand · No flowers · Own flower/season (each) · Common hand (all chows) · Dragon pung (each) · Seat wind pung · Prevailing wind pung · Win on last tile · Win on kong replacement · Robbing a kong · Mixed terminals</li>
+  <li>2 — Full set of 4 flowers or 4 seasons</li>
+  <li>3 — All pungs · Mixed one suit (one suit + honours)</li>
+  <li>5 — Small three dragons · 6 — Small four winds</li>
+  <li>7 — Pure one suit · 8 — Great three dragons · Four concealed pungs</li>
+  <li>Limit — Thirteen orphans · All honours · All terminals · Great four winds · All kongs · Nine gates · All 8 flowers · Heaven's / Earth's blessing</li></ul>
+  <h3>Paying</h3><p>Points by faan (${s.table === 'full' ? 'full-spicy' : 'half-spicy'}): ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(f => f <= s.maxFaan).map(f => f + '→' + MJ.points(f, s)).join(', ')}. Win off a discard: ${s.payMode === 'full' ? 'the discarder pays all the points' : 'the discarder pays half, the other two a quarter each'}. Self-drawn: each other player pays half the points. Money = points × ${esc(s.currency)}${s.perPoint}.</p>
+  <p class="note">House rules vary a lot between families; this follows common Hong Kong old-style scoring.</p></div>`;
+}
+
+// ---------------- events ----------------
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b) { if (e.target.classList && e.target.classList.contains('modal') && app.modal) { app.modal = null; render(); } return; }
+  const act = b.dataset.act, st = S();
+  switch (act) {
+    case 'create': return createRoom();
+    case 'join': return joinRoom($('#code').value);
+    case 'rejoin': return joinRoom(prefs.lastRoom);
+    case 'local': return startLocal();
+    case 'copy': {
+      try { navigator.clipboard.writeText(st.code).then(() => toast('Code copied'), () => toast('Code: ' + st.code)); } catch (er) { toast('Code: ' + st.code); }
+      return;
+    }
+    case 'leave': {
+      if (st && st.phase === 'lobby') send({ type: 'leave' });
+      if (app.mode === 'online' && isHost() && st.phase !== 'lobby' && st.phase !== 'gameOver') { toast('You are hosting — end the game first, or others will need to take over.'); }
+      cleanup(); render(); return;
+    }
+    case 'set': return send({ type: 'settings', settings: { [b.dataset.k]: b.dataset.v } });
+    case 'kick': return send({ type: 'kick', seat: +b.dataset.seat });
+    case 'swap': return send({ type: 'swapSeat', from: +b.dataset.seat, to: (+b.dataset.seat + 1) % 4 });
+    case 'start': app.modal = null; return send({ type: 'start' });
+    case 'toLobby': app.modal = null; return send({ type: 'toLobby' });
+    case 'endGame': app.modal = null; return send({ type: 'endGame' });
+    case 'next': app.modal = null; return send({ type: 'next' });
+    case 'takeover': {
+      if (!st) return;
+      becomeHost(st); hostChanged(); toast('You are now hosting this game.'); return;
+    }
+    case 'tile': {
+      const i = +b.dataset.i, me = mySeat(), g = st.game;
+      const t = g.hands[me][i];
+      const myTurn = st.phase === 'playing' && g.stage === 'discard' && g.turn === me;
+      if (app.sel && app.sel.i === i && myTurn && !app.pending) { app.sel = null; return send({ type: 'discard', t }); }
+      app.sel = app.sel && app.sel.i === i ? null : { i, t };
+      return render();
+    }
+    case 'discard': { if (!app.sel) return; const t = app.sel.t; app.sel = null; return send({ type: 'discard', t }); }
+    case 'selfWin': app.sel = null; return send({ type: 'selfWin' });
+    case 'kong': app.sel = null; return send({ type: 'kong', t: b.dataset.t });
+    case 'claim': return send({ type: 'claim', claim: b.dataset.c, k: b.dataset.k != null ? +b.dataset.k : undefined });
+    case 'appearance': case 'rules': case 'scores': app.modal = act; return render();
+    case 'peek': app.modal = 'hideResult'; render(); toast('Tap anywhere on the table to bring the result back.'); return;
+    case 'close': app.modal = null; return render();
+    case 'theme': prefs.theme = b.dataset.v; savePrefs(); return render();
+    case 'pref': {
+      const k = b.dataset.k; let v = b.dataset.v;
+      if (k === 'labels') v = v === 'true';
+      prefs[k] = v; savePrefs(); return render();
+    }
+  }
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'perPoint') send({ type: 'settings', settings: { perPoint: e.target.value } });
+  if (e.target.id === 'currency') send({ type: 'settings', settings: { currency: e.target.value } });
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.id === 'code') joinRoom(e.target.value);
+  if (e.key === 'Escape' && app.modal) { app.modal = null; render(); }
+});
+// result sheet comes back after "View table" when the board is tapped
+document.addEventListener('pointerdown', e => {
+  if (app.modal === 'hideResult' && !e.target.closest('header') && !e.target.closest('[data-act]')) { app.modal = null; setTimeout(render, 0); }
+});
+setInterval(() => { const st = S(); if (st && !isHost() && app.mode === 'online' && st.phase !== 'lobby') render(); }, 30000);
+
+render();
+(async () => {
+  if (NET === 'db') { try { if (window.claude && window.claude.use) window.claude.use('ui'); } catch (e) {} }
+  app.db = await getDb();
+  app.dbReady = true;
+  if (!app.mode) render();
+})();
+}
+
+</script>
+</body>
+</html>
