@@ -935,7 +935,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
 const BOT_DELAY = 850;
-const NET = 'peer';
+const NET = 'relay';
 
 // ---------------- appearance ----------------
 const THEMES = {
@@ -1172,7 +1172,7 @@ const moneyCls = v => (v > 0 ? 'pos' : v < 0 ? 'neg' : '');
 const fmtPts = p => (Number.isInteger(p) ? String(p) : p.toFixed(2).replace(/0$/, ''));
 
 // ---------------- hosting (this browser runs the rules) ----------------
-// NET is 'db' (Claude artifact: shared database) or 'peer' (any website: direct browser-to-browser via PeerJS)
+// NET is 'db' (Claude artifact: shared database) or 'relay' (any website: messages via public MQTT servers)
 function hostApply(fromPid, action, seq) {
   const st = host.st;
   const r = MJ.act(st, fromPid, action) || {};
@@ -1201,8 +1201,8 @@ function scheduleBots() {
 }
 function publish() {
   if (app.mode !== 'online' || !host.st) return;
-  if (NET === 'peer') {
-    peerBroadcast();
+  if (NET === 'relay') {
+    relayBroadcast();
     store.set('mj_host_' + app.code, host.st);
   } else queueWrite();
 }
@@ -1253,17 +1253,62 @@ function stepDown() {
   host.st = null; host.botTimer = null; host.unsubIntents = null;
 }
 
-// ---------------- peer-to-peer transport ----------------
-const P = { peer: null, conns: new Map(), conn: null, retry: null, joined: false };
-const peerId = code => 'mahjongnight-v1-' + code.toLowerCase();
-function loadPeerLib() {
-  if (window.Peer) return Promise.resolve();
+// ---------------- relay transport (any website): public MQTT brokers over secure websockets ----------------
+const BROKERS = window.MJ_BROKERS || ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
+const R = { clients: [], subs: new Set(), handlers: [], base: '', lastV: -1, helloTimer: null, bcastTimer: null };
+const dec = new TextDecoder();
+function loadMqtt() {
+  if (window.mqtt) return Promise.resolve();
   return new Promise((res, rej) => {
     const s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
+    s.src = 'mqtt.min.js';
     s.onload = res; s.onerror = () => rej(new Error('Could not load the connection library. Check your internet connection.'));
     document.head.appendChild(s);
   });
+}
+const relayUp = () => R.clients.some(c => c.connected);
+async function relayConnect(code, will) {
+  await loadMqtt();
+  relayClose();
+  R.base = 'mahjongnight/v1/' + code;
+  R.clients = BROKERS.map(url => {
+    const c = mqtt.connect(url, {
+      clientId: 'mjn_' + pid.slice(1, 9) + '_' + Math.random().toString(36).slice(2, 7),
+      clean: true, reconnectPeriod: 2500, connectTimeout: 9000, keepalive: 25,
+      will: will ? { topic: R.base + '/host', payload: JSON.stringify(will), qos: 1, retain: true } : undefined
+    });
+    c.on('connect', () => { for (const t of R.subs) c.subscribe(t, { qos: 1 }); relayOnConnect(); });
+    c.on('message', (topic, payload) => {
+      let m; try { m = JSON.parse(dec.decode(payload)); } catch (e) { return; }
+      for (const h of R.handlers) h(topic, m);
+    });
+    c.on('close', () => { if (!relayUp()) { app.relayOk = false; render(); } });
+    c.on('error', e => console.warn(url, e && e.message));
+    return c;
+  });
+  await new Promise((res, rej) => {
+    let done = false;
+    const t = setTimeout(() => { if (!done) { done = true; rej(new Error("Couldn't reach the game server. Check your internet connection and try again.")); } }, 12000);
+    R.clients.forEach(c => c.once('connect', () => { if (!done) { done = true; clearTimeout(t); app.relayOk = true; res(); } }));
+  });
+}
+function relaySub(t) { R.subs.add(t); for (const c of R.clients) if (c.connected) c.subscribe(t, { qos: 1 }); }
+function relayPub(t, obj, retain) {
+  const s = JSON.stringify(obj);
+  let sent = false;
+  for (const c of R.clients) if (c.connected) { c.publish(t, s, { qos: 1, retain: !!retain }); sent = true; }
+  return sent;
+}
+function relayClose() {
+  clearInterval(R.helloTimer); clearTimeout(R.bcastTimer);
+  for (const c of R.clients) { try { c.end(true); } catch (e) {} }
+  R.clients = []; R.handlers = []; R.subs = new Set(); R.lastV = -1;
+}
+function relayOnConnect() {
+  app.relayOk = true;
+  if (host.st && app.mode === 'online') { relayPresence(); relayBroadcastNow(); }
+  else if (app.mode === 'online') relayHello();
+  render();
 }
 // each player only receives their own tiles
 function viewFor(st, viewer) {
@@ -1279,65 +1324,78 @@ function viewFor(st, viewer) {
   for (const k of Object.keys(v.errors || {})) if (k !== viewer) delete v.errors[k];
   return v;
 }
-function peerSendTo(conn) {
-  if (!host.st || !conn.open) return;
-  try { conn.send({ type: 'state', st: viewFor(host.st, P.conns.get(conn)) }); } catch (e) { console.warn(e); }
+// ---- host side ----
+function relayPresence(online = true) { relayPub(R.base + '/host', { online, hostId: pid, at: Date.now() }, true); }
+function relaySendTo(p) { if (host.st) relayPub(R.base + '/out/' + p, { type: 'state', st: viewFor(host.st, p) }); }
+function relayBroadcastNow() {
+  if (!host.st) return;
+  const ids = new Set(host.known || []);
+  for (const s of host.st.seats) if (s && !s.bot) ids.add(s.pid);
+  ids.delete(pid);
+  for (const p of ids) relaySendTo(p);
 }
-function peerBroadcast() { for (const c of P.conns.keys()) peerSendTo(c); }
-async function peerHost(code) {
-  await loadPeerLib();
-  return new Promise((res, rej) => {
-    const peer = new Peer(peerId(code));
-    let opened = false;
-    peer.on('open', () => { opened = true; P.peer = peer; res(); });
-    peer.on('error', e => { if (!opened) { peer.destroy(); rej(e); } else console.warn('peer', e.type); });
-    peer.on('disconnected', () => setTimeout(() => { if (!peer.destroyed) peer.reconnect(); }, 1500));
-    peer.on('connection', conn => {
-      conn.on('open', () => { P.conns.set(conn, null); peerSendTo(conn); });
-      conn.on('data', m => {
-        if (!m || !host.st || typeof m.pid !== 'string') return;
-        P.conns.set(conn, m.pid.slice(0, 40));
-        if (m.type === 'intent' && m.action && (host.st.acks[m.pid] || 0) < m.seq) hostApply(m.pid, m.action, m.seq);
-        else peerSendTo(conn);
-      });
-      conn.on('close', () => P.conns.delete(conn));
-      conn.on('error', () => P.conns.delete(conn));
-    });
+function relayBroadcast() { clearTimeout(R.bcastTimer); R.bcastTimer = setTimeout(relayBroadcastNow, 60); }
+async function relayHost(code) {
+  await relayConnect(code, { online: false, hostId: pid, at: Date.now() });
+  host.known = new Set();
+  R.handlers.push((topic, m) => {
+    if (topic !== R.base + '/in' || !host.st || !m || typeof m.pid !== 'string') return;
+    const p = m.pid.slice(0, 40);
+    host.known.add(p);
+    if (m.type === 'intent' && m.action && (host.st.acks[p] || 0) < m.seq) hostApply(p, m.action, m.seq);
+    else relaySendTo(p);
+  });
+  relaySub(R.base + '/in');
+}
+// is someone already hosting this code? (retained presence)
+function relayCheckTaken(code) {
+  return new Promise(res => {
+    let found = null;
+    R.handlers.push((topic, m) => { if (topic === R.base + '/host' && m && m.online && m.hostId !== pid) found = m; });
+    relaySub(R.base + '/host');
+    setTimeout(() => res(!!found), 1800);
   });
 }
-async function peerJoin(code) {
-  await loadPeerLib();
+// ---- player side ----
+function relayHello() { relayPub(R.base + '/in', { type: 'hello', pid }); }
+async function relayJoin(code) {
+  await relayConnect(code, null);
   return new Promise((res, rej) => {
-    const peer = new Peer();
-    P.peer = peer; P.joined = false;
     let settled = false;
-    const fail = msg => { if (!settled) { settled = true; peer.destroy(); P.peer = null; rej(new Error(msg)); } };
-    const retry = () => {
-      clearTimeout(P.retry);
-      P.retry = setTimeout(() => { if (app.mode === 'online' && P.peer === peer && !peer.destroyed) connect(); }, 3000);
-    };
-    const connect = () => {
-      const conn = peer.connect(peerId(code), { reliable: true });
-      P.conn = conn;
-      conn.on('open', () => { app.connected = true; conn.send({ type: 'hello', pid }); render(); });
-      conn.on('data', m => {
-        if (!m || m.type !== 'state') return;
+    const fail = msg => { if (!settled) { settled = true; clearInterval(R.helloTimer); relayClose(); rej(new Error(msg)); } };
+    R.handlers.push((topic, m) => {
+      if (topic === R.base + '/out/' + pid && m && m.type === 'state' && m.st) {
+        if (typeof m.st.v === 'number' && m.st.v < R.lastV) return; // older copy via the other server
+        R.lastV = m.st.v || 0;
+        app.hostOnline = true;
         onRoomState(m.st);
-        if (!settled) { settled = true; P.joined = true; res(m.st); }
-      });
-      conn.on('close', () => { app.connected = false; render(); retry(); });
-      conn.on('error', () => { app.connected = false; retry(); });
-    };
-    peer.on('open', connect);
-    peer.on('error', e => {
-      if (e.type === 'peer-unavailable') { if (!settled) fail('No room with code ' + code + ' — or its host has closed the page.'); else { app.connected = false; render(); retry(); } }
-      else if (!settled && (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error')) fail('Could not reach the connection server. Check your internet.');
-      else console.warn('peer', e.type);
+        if (!settled) { settled = true; clearInterval(R.helloTimer); res(m.st); }
+      } else if (topic === R.base + '/host' && m) {
+        app.hostOnline = !!m.online;
+        if (m.online && settled) relayHello();
+        render();
+      }
     });
-    peer.on('disconnected', () => setTimeout(() => { if (!peer.destroyed) peer.reconnect(); }, 1500));
-    setTimeout(() => fail('Timed out reaching room ' + code + '.'), 20000);
+    relaySub(R.base + '/out/' + pid);
+    relaySub(R.base + '/host');
+    relayHello();
+    R.helloTimer = setInterval(relayHello, 2500);
+    setTimeout(() => fail(app.hostOnline === false
+      ? "Room " + code + "'s host isn't connected right now. Ask them to open the game and keep it on screen, then try again."
+      : 'No room ' + code + ' found. Check the code, and make sure the host has the game open on screen.'), 15000);
   });
 }
+// keep the host's screen awake while hosting
+let wakeLock = null;
+async function keepAwake() {
+  try { if ('wakeLock' in navigator && document.visibilityState === 'visible' && host.st && app.mode === 'online' && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || NET !== 'relay' || app.mode !== 'online') return;
+  keepAwake();
+  for (const c of R.clients) if (!c.connected) { try { c.reconnect(); } catch (e) {} }
+  if (host.st) { relayPresence(); relayBroadcastNow(); } else relayHello();
+});
 
 // ---------------- sending actions ----------------
 async function send(action) {
@@ -1348,15 +1406,14 @@ async function send(action) {
   app.seq = seq; app.pending = seq; app.sentAt = Date.now();
   render();
   try {
-    if (NET === 'peer') {
-      if (!P.conn || !P.conn.open) throw new Error('offline');
-      P.conn.send({ type: 'intent', pid, seq, action });
+    if (NET === 'relay') {
+      if (!relayPub(R.base + '/in', { type: 'intent', pid, seq, action })) throw new Error('offline');
     } else {
       await app.db.doc('rooms/' + app.code + '/intents/' + pid).set({ pid, seq, action, at: Date.now() });
     }
   } catch (e) {
     app.pending = 0; render();
-    toast(NET === 'peer' ? 'Not connected to the host right now — try again in a moment.' : "Couldn't send your move. You may need edit access to this page — ask the person who shared it.");
+    toast(NET === 'relay' ? 'Not connected to the host right now — try again in a moment.' : "Couldn't send your move. You may need edit access to this page — ask the person who shared it.");
     return;
   }
   setTimeout(() => { if (app.pending === seq) { app.pending = 0; render(); toast("The host's browser didn't respond yet." + (NET === 'db' ? ' If they closed the page, use Take over hosting.' : ' Ask them to keep the game open on screen.')); } }, 12000);
@@ -1377,10 +1434,12 @@ function genCode() {
 function cleanup() {
   for (const u of app.unsub) try { u(); } catch (e) {}
   app.unsub = [];
+  if (NET === 'relay' && host.st && app.mode === 'online') relayPresence(false);
   stepDown();
-  clearTimeout(P.retry);
-  if (P.peer) { try { P.peer.destroy(); } catch (e) {} }
-  P.peer = null; P.conn = null; P.conns.clear();
+  if (NET === 'relay') {
+    setTimeout(relayClose, 300);
+    if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; }
+  }
   app.mode = null; app.code = null; app.st = null; app.sel = null; app.pending = 0; app.modal = null; app.connected = false;
 }
 function onRoomState(st) {
@@ -1404,21 +1463,23 @@ function subscribeRoom(code) {
   }, e => { console.error(e); toast('Lost connection to the room.'); });
   if (typeof un === 'function') app.unsub.push(un);
 }
-const onlineReady = () => NET === 'peer' || !!app.db;
+const onlineReady = () => NET === 'relay' || !!app.db;
 async function createRoom() {
   const name = readName(); if (!name) return;
   if (!onlineReady()) return toast('Online rooms need you signed in to Claude. Try practice mode.');
   app.busy = 'Creating room…'; render();
   try {
-    if (NET === 'peer') {
+    if (NET === 'relay') {
       let code, ok = false;
-      for (let tries = 0; tries < 5 && !ok; tries++) {
+      for (let tries = 0; tries < 4 && !ok; tries++) {
         code = genCode();
-        try { await peerHost(code); ok = true; } catch (e) { if (e.type !== 'unavailable-id') throw e; }
+        await relayHost(code);
+        ok = !(await relayCheckTaken(code));
       }
       if (!ok) throw new Error('No free room code — try again.');
       app.mode = 'online'; app.code = code;
       becomeHost(MJ.newRoom(code, pid, name));
+      relayPresence(); keepAwake();
     } else {
       let code, tries = 0;
       do { code = genCode(); tries++; } while ((await app.db.doc('rooms/' + code).get()).exists && tries < 6);
@@ -1432,7 +1493,7 @@ async function createRoom() {
   } catch (e) {
     console.error(e);
     cleanup();
-    toast(NET === 'peer' ? "Couldn't create the room: " + (e.message || e.type || 'connection failed') : "Couldn't create the room — you may not have edit access to this page.");
+    toast(NET === 'relay' ? "Couldn't create the room: " + (e.message || 'connection failed') : "Couldn't create the room — you may not have edit access to this page.");
   }
   app.busy = ''; render();
 }
@@ -1443,23 +1504,19 @@ async function joinRoom(code) {
   if (!onlineReady()) return toast('Online rooms need you signed in to Claude.');
   app.busy = 'Joining ' + code + '…'; render();
   try {
-    if (NET === 'peer') {
-      // were we hosting this room before a refresh? pick it back up
+    if (NET === 'relay') {
+      // were we hosting this room before a reload? pick it back up
       const saved = store.get('mj_host_' + code, null);
       if (saved && saved.hostId === pid) {
-        let hosted = false;
-        for (let i = 0; i < 4 && !hosted; i++) {
-          try { await peerHost(code); hosted = true; } catch (e) { if (e.type !== 'unavailable-id') throw e; await new Promise(r => setTimeout(r, 2500)); }
-        }
-        if (hosted) {
-          app.mode = 'online'; app.code = code;
-          becomeHost(saved); hostChanged();
-          if (MJ.seatOf(host.st, pid) >= 0) hostApply(pid, { type: 'join', name });
-          app.busy = ''; render(); return;
-        }
+        await relayHost(code);
+        app.mode = 'online'; app.code = code;
+        becomeHost(saved); relayPresence(); hostChanged(); keepAwake();
+        if (MJ.seatOf(host.st, pid) >= 0) hostApply(pid, { type: 'join', name });
+        prefs.lastRoom = code; savePrefs();
+        app.busy = ''; render(); return;
       }
       app.mode = 'online'; app.code = code;
-      const st = await peerJoin(code);
+      const st = await relayJoin(code);
       app.seq = st.acks[pid] || 0;
       const seat = MJ.seatOf(st, pid);
       if (seat < 0 || st.seats[seat].name !== name) send({ type: 'join', name });
@@ -1529,7 +1586,7 @@ function homeHTML() {
     ${prefs.lastRoom && prefs.lastRoom !== 'PRACTICE' ? `<button data-act="rejoin">Rejoin room ${esc(prefs.lastRoom)}</button>` : ''}
     <button data-act="local">Practice offline against 3 bots</button>
     ${app.busy ? `<p class="note"><b>${esc(app.busy)}</b></p>` : ''}
-    <p class="note">${NET === 'peer' ? 'Send everyone this website link and your room code — no accounts needed. The person who creates the room is the host: keep their screen on and the page open while you play (a computer is best). Empty seats are filled by bots.' : app.dbReady ? (app.db ? 'Everyone needs this page and must be signed in to Claude with permission to edit it (share it from the Share button, not view-only). Empty seats are filled by bots.' : 'Online rooms are unavailable here — you need to be signed in to Claude on this page. Practice mode still works.') : 'Connecting…'}</p>
+    <p class="note">${NET === 'relay' ? 'Send everyone this website link and your room code — no accounts needed. The person who creates the room is the host: keep their screen on and the page open while you play (a computer is best). Empty seats are filled by bots.' : app.dbReady ? (app.db ? 'Everyone needs this page and must be signed in to Claude with permission to edit it (share it from the Share button, not view-only). Empty seats are filled by bots.' : 'Online rooms are unavailable here — you need to be signed in to Claude on this page. Practice mode still works.') : 'Connecting…'}</p>
   </section>`;
 }
 
@@ -1552,7 +1609,7 @@ function lobbyHTML(st) {
   return `<section class="lobby">
     <div class="card">
       ${app.mode === 'online' ? `<p class="note" style="margin:0 0 4px">Room code</p><div class="row"><span class="code">${esc(st.code)}</span><button data-act="copy">Copy code</button></div>
-      <p class="note">${NET === 'peer' ? 'Everyone opens this website, types their name and this code. ' + (isHost() ? 'You are the host — keep this page open and on screen during the game.' : '') : 'Everyone opens this page, signs in to Claude, enters their name and this code.'}</p>` : '<h2>Practice table</h2><p class="note">Just you and three bots. Nothing is saved.</p>'}
+      <p class="note">${NET === 'relay' ? 'Everyone opens this website, types their name and this code. ' + (isHost() ? 'You are the host — keep this page open and on screen during the game.' : '') : 'Everyone opens this page, signs in to Claude, enters their name and this code.'}</p>` : '<h2>Practice table</h2><p class="note">Just you and three bots. Nothing is saved.</p>'}
       <h2 style="margin-top:14px">Seats</h2>
       ${seats}
       <p class="note">Seat order is turn order. East deals first.</p>
@@ -1637,7 +1694,8 @@ function tableHTML(st) {
   const arena = `<div class="arena">${oppHTML(st, R.left, 'Left', 'p-left')}${oppHTML(st, R.across, 'Across', 'p-top')}${oppHTML(st, R.right, 'Right', 'p-right')}${boardHTML(st, me)}</div>`;
   const log = g ? `<div class="log" aria-live="polite">${g.log.slice(-2).map(esc).join(' · ')}</div>` : '';
   return `<section class="table">
-    ${NET === 'peer' && app.mode === 'online' && !isHost() && !app.connected ? `<div class="banner"><span>Reconnecting to the host… (they need to keep the game open on screen)</span></div>` : ''}
+    ${NET === 'relay' && app.mode === 'online' && !isHost() && (app.hostOnline === false || app.relayOk === false) ? `<div class="banner"><span>${app.relayOk === false ? 'Reconnecting…' : 'The host has stepped away — the game continues when they reopen it.'}</span></div>` : ''}
+    ${NET === 'relay' && app.mode === 'online' && isHost() && app.relayOk === false ? `<div class="banner"><span>Reconnecting to the game server…</span></div>` : ''}
     ${host_off ? `<div class="banner"><span>The host's browser seems to be away. Anyone can pick up hosting and the game continues.</span><button class="gold" data-act="takeover">Take over hosting</button></div>` : ''}
     ${info}${arena}${log}
     ${actionBarHTML(st, me)}
