@@ -23,7 +23,10 @@
 <style>
 :root{color-scheme:dark;--felt:#0f4a37;--felt2:#16614a;--ink:#f6f1e4;--mute:#b9cdbf;--red:#d9473b;--brass:#e8bd5a;--panel:rgba(0,0,0,.24);--line:rgba(255,255,255,.12);--tf:1;--tw:min(calc(56px * var(--tf)),max(21px,calc((100vw - 30px) / 14.8 * var(--tf))));--sw:max(17px,calc(var(--tw) * .6))}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:radial-gradient(120% 90% at 50% 35%,var(--felt2),var(--felt) 60%,#0a3527);background-attachment:fixed;color:var(--ink);font:15px/1.45 Lexend,system-ui,sans-serif;min-height:100vh;overflow-x:clip;padding-top:env(safe-area-inset-top)}
+html{background:#0a3527;--topgap:0px}
+html.standalone{--topgap:52px}
+@media (display-mode:standalone){html{--topgap:52px}}
+body{margin:0;background:radial-gradient(120% 90% at 50% 35%,var(--felt2),var(--felt) 60%,#0a3527);background-attachment:fixed;color:var(--ink);font:15px/1.45 Lexend,system-ui,sans-serif;min-height:100vh;overflow-x:clip;padding-top:calc(env(safe-area-inset-top) + var(--topgap))}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 14px;background:rgba(255,255,255,.12);font-weight:600}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
@@ -32,6 +35,7 @@ button:disabled{opacity:.45;cursor:default}
 input,select{font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.28);padding:0 12px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>try{if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('standalone')}catch(e){}</script>
 </head>
 <body>
 <style>
@@ -133,8 +137,8 @@ h2{font-size:20px;margin:0 0 10px}
 </style>
 
 <style>
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:grid;place-items:center;padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
-.sheet{background:#123d2f;border:1px solid var(--line);border-radius:16px;width:min(620px,100%);max-height:calc(100vh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;padding:0 16px 16px;display:grid;gap:12px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:grid;place-items:center;padding:calc(12px + env(safe-area-inset-top) + var(--topgap)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+.sheet{background:#123d2f;border:1px solid var(--line);border-radius:16px;width:min(620px,100%);max-height:calc(100vh - 24px - var(--topgap) - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-height:calc(100dvh - 24px - var(--topgap) - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;padding:0 16px 16px;display:grid;gap:12px}
 .sheet>:first-child{margin-top:16px}
 .sheet .x{justify-self:end;position:sticky;top:0;z-index:3;margin-top:0;background:#1f5a45;box-shadow:0 6px 14px rgba(0,0,0,.35)}
 .sheet>.x:first-child{margin-top:10px}
