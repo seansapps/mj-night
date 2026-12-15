@@ -162,17 +162,13 @@ h2{font-size:20px;margin:0 0 10px}
 .cnt{display:inline-flex;align-items:center;gap:4px}
 .mini-back{display:inline-block;width:9px;height:12px;border-radius:2px;background:var(--brass);opacity:.6}
 .opp .ptiles .meld{margin-right:4px}
+
+.arw{display:none;color:var(--mute);font-size:13px}
 @media (max-width:760px){
- .arena{--side:56px;gap:4px;grid-template-columns:56px minmax(0,1fr) 56px}
- .opp.side{padding:6px 3px;justify-items:center;text-align:center;gap:6px}
- .opp.side .top{flex-direction:column;gap:4px}
- .opp.side .nm{flex:none;writing-mode:vertical-rl;max-height:96px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
- .opp.side .money{font-size:11px;letter-spacing:-.02em}
- .opp.side .ptiles{flex-direction:column;align-items:center;gap:4px}
- .opp.side .ptiles .meld{margin:0;gap:0}
- .opp.side .tile.xs{width:12px}
- .opp.side .meld.fl{flex-wrap:wrap;justify-content:center;max-width:50px}
- .board .center .tile{width:7.2cqw}.board .center.dense .tile{width:6cqw}
+ .arena{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"l t r" "b b b";gap:6px;align-items:stretch}
+ .p-top{width:auto}
+ .opp .nm{font-size:14px}
+ .arw{display:inline}
 }
 .yours{display:grid;gap:4px}
 .all summary{cursor:pointer;color:var(--brass);font-weight:600;min-height:32px}
@@ -187,7 +183,7 @@ h2{font-size:20px;margin:0 0 10px}
 .turnbar.r0{left:9%;right:9%;bottom:-1.4%;height:.9%}.turnbar.r2{left:9%;right:9%;top:-1.4%;height:.9%}
 .turnbar.r1{top:9%;bottom:9%;right:-1.4%;width:.9%}.turnbar.r3{top:9%;bottom:9%;left:-1.4%;width:.9%}
 .center{position:absolute;inset:9%;display:flex;flex-wrap:wrap;align-content:flex-start;justify-content:center;gap:.5cqw;overflow:hidden}
-.center .tile{width:6.1cqw}.center.dense .tile{width:5.1cqw}
+.center .tile{width:7cqw}.center.dense .tile{width:6cqw}
 .compass{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;pointer-events:none;color:rgba(255,255,255,.1)}
 .compass span{font-size:30cqw;line-height:1;font-family:'Songti TC','Noto Serif TC',serif}
 .compass small{font-size:3.4cqw;color:rgba(255,255,255,.35)}
@@ -1714,7 +1710,7 @@ function oppHTML(st, s, pos, area) {
   const melds = g ? g.melds[s].map(m => meldHTML(m, 'xs')).join('') : '';
   const flowers = g && g.flowers[s].length ? `<span class="meld fl">${g.flowers[s].map(t => tileHTML(t, 'xs')).join('')}</span>` : '';
   return `<div class="opp ${area} ${turn ? 'turn' : ''}" aria-label="${esc(p.name)}, ${pos}">
-    <div class="top">${seatTag(st, s)}<span class="nm">${esc(p.name)}</span></div>
+    <div class="top">${seatTag(st, s)}<span class="nm">${esc(p.name)}</span><span class="arw" aria-hidden="true">${{ 'p-top': '▲', 'p-left side': '◀', 'p-right side': '▶' }[area] || ''}</span></div>
     <div class="top meta"><span class="note cnt"><i class="mini-back" aria-hidden="true"></i>${g ? g.hands[s].length : 0}</span><span class="money ${moneyCls(bal)}">${fmtMoney(bal, true)}</span></div>
     ${melds || flowers ? `<div class="ptiles">${melds}${flowers}</div>` : ''}
   </div>`;
@@ -1750,7 +1746,7 @@ function boardHTML(st, me) {
   return `<div class="bwrap"><div class="board" style="--wb:${Th.back};--wb2:${Th.back2};--iv:${prefs.theme === 'midnight' ? '#cfd6e6' : Th.face}" role="img" aria-label="Table: ${g.wall.length} tiles left in the wall, ${pile.length} discards">
     <div class="compass" aria-hidden="true"><span>${'東南西北'[st.round.prevailing]}</span><small>${g.wall.length} left · dice ${dice}</small></div>
     ${stacks}${turnRel >= 0 ? `<b class="turnbar r${turnRel}"></b>` : ''}
-    <div class="center ${pile.length > 60 ? 'dense' : ''}">${pileHTML}</div>
+    <div class="center ${pile.length > 70 ? 'dense' : ''}">${pileHTML}</div>
   </div></div>`;
 }
 function tableHTML(st) {
