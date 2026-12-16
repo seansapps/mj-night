@@ -193,6 +193,13 @@ h2{font-size:20px;margin:0 0 10px}
 @keyframes tumble{0%{transform:rotate(0) translateY(0)}50%{transform:rotate(180deg) translateY(-10px)}100%{transform:rotate(360deg) translateY(0)}}
 .dice .cap{font-weight:700;font-size:15px;line-height:1.35;background:rgba(0,0,0,.5);padding:6px 12px;border-radius:12px}
 .stk.brk::before{outline:3px solid #fff;outline-offset:2px;animation:brk .6s ease-in-out infinite alternate}
+.stk.wsel::before{outline:2px solid var(--brass);outline-offset:1px;filter:brightness(1.35)}
+.erows{display:grid;gap:6px;background:rgba(0,0,0,.35);padding:10px 12px;border-radius:12px;width:100%}
+.erow{display:flex;align-items:center;gap:8px;font-size:15px}
+.erow .enm{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.erow b{min-width:24px;text-align:right}
+.erow.win{color:var(--brass)}.erow.out{opacity:.45}
+.die.sm{width:30px;height:30px;width:8cqw;height:8cqw}
 @keyframes brk{from{filter:brightness(1)}to{filter:brightness(1.8)}}
 .all summary{cursor:pointer;color:var(--brass);font-weight:600;min-height:32px}
 .all .yours{margin-top:8px}
@@ -582,7 +589,23 @@ const MJ = (() => {
     }
     st.balances = [0, 0, 0, 0];
     st.history = [];
-    st.round = { prevailing: 0, dealer: 0, startDealer: 0, handNo: 1, streak: 0, seed: (Date.now() ^ Math.random() * 1e9) >>> 0 };
+    const seed = (Date.now() ^ Math.random() * 1e9) >>> 0;
+    const rr = rng(seed ^ 2654435769), rounds = [];
+    let contenders = [0, 1, 2, 3], east = 0;
+    for (let guard = 0; guard < 20; guard++) {
+      const roll = {};
+      for (const p of contenders) roll[p] = [1 + Math.floor(rr() * 6), 1 + Math.floor(rr() * 6)];
+      rounds.push(roll);
+      const tot = (p) => roll[p][0] + roll[p][1];
+      const best = Math.max(...contenders.map(tot));
+      const top = contenders.filter((p) => tot(p) === best);
+      if (top.length === 1) {
+        east = top[0];
+        break;
+      }
+      contenders = top;
+    }
+    st.round = { prevailing: 0, dealer: east, startDealer: east, handNo: 1, streak: 0, seed, eastRolls: rounds };
     startHand(st);
   }
   function startHand(st) {
@@ -2326,13 +2349,14 @@ if (typeof module !== "undefined") module.exports = MJ;
     const opt = (key, val, label) => '<button data-act="set" data-k="'.concat(key, '" data-v="').concat(val, '" aria-pressed="').concat(String(s[key]) === String(val), '" ').concat(h ? "" : "disabled", ">").concat(label, "</button>");
     const humans = st.seats.filter(Boolean).length;
     const me = mySeat();
-    return '<section class="lobby">\n    <div class="card">\n      '.concat(app.mode === "online" ? '<p class="note" style="margin:0 0 4px">Room code</p><div class="row"><span class="code">'.concat(esc(st.code), '</span><button data-act="copy">Copy code</button></div>\n      <p class="note">').concat(NET === "relay" ? "Everyone opens this website, types their name and this code. " + (isHost() ? "You are the host — keep this page open and on screen during the game." : "") : "Everyone opens this page, signs in to Claude, enters their name and this code.", "</p>") : '<h2>Practice table</h2><p class="note">Just you and three bots. Nothing is saved.</p>', '\n      <h2 style="margin-top:14px">Seats</h2>\n      ').concat(seats, '\n      <p class="note">Seat order is turn order. East deals first.</p>\n      ').concat(me < 0 ? '<p class="note">Joining…</p>' : "", '\n      <div class="row" style="margin-top:10px">\n        ').concat(h ? '<button class="primary" data-act="start">Start game'.concat(humans < 4 ? " · " + (4 - humans) + " bot" + (4 - humans > 1 ? "s" : "") : "", "</button>") : '<span class="note">Waiting for the host to start…</span>', '\n        <button data-act="leave">Leave</button>\n      </div>\n    </div>\n    <div class="card">\n      <h2>Table stakes ').concat(h ? "" : '<span class="note">(set by host)</span>', '</h2>\n      <div class="set"><span>Play money per point</span>\n        <div class="row"><select id="currency" aria-label="Currency" ').concat(h ? "" : "disabled", ">").concat(["$", "£", "€", "¥", "HK$", "🪙"].map((c) => "<option ".concat(c === s.currency ? "selected" : "", ">").concat(c, "</option>")).join(""), '</select>\n        <input id="perPoint" type="number" inputmode="decimal" min="0" step="0.05" value="').concat(s.perPoint, '" style="width:120px" aria-label="Amount per point" ').concat(h ? "" : "disabled", '></div></div>\n      <div class="set"><span>Minimum faan to win</span><div class="opts">').concat(opt("minFaan", 0, "0 (any hand)")).concat(opt("minFaan", 1, "1")).concat(opt("minFaan", 3, "3 (classic)"), '</div></div>\n      <div class="set"><span>Faan limit (max hand)</span><div class="opts">').concat(opt("maxFaan", 8, "8")).concat(opt("maxFaan", 10, "10")).concat(opt("maxFaan", 13, "13"), '</div></div>\n      <div class="set"><span>Payout table</span><div class="opts">').concat(opt("table", "half", "Half-spicy 半辣")).concat(opt("table", "full", "Full-spicy 全辣"), '</div></div>\n      <div class="set"><span>Who pays on a discard win</span><div class="opts">').concat(opt("payMode", "full", "Discarder pays all")).concat(opt("payMode", "half", "Shared: discarder ½, others ¼"), '</div></div>\n      <div class="set"><span>Game length</span><div class="opts">').concat(opt("rounds", 1, "East round")).concat(opt("rounds", 2, "East + South")).concat(opt("rounds", 4, "Full 4 winds")).concat(opt("rounds", 0, "Until we stop"), '</div></div>\n      <table class="pay"><thead><tr><th>Hand</th><th>Points</th><th>Discard win</th><th>Self-drawn</th></tr></thead><tbody>').concat(payoutRows(s), '</tbody></table>\n      <p class="note">Self-drawn wins: each of the other three pays half the points.</p>\n    </div>\n  </section>');
+    return '<section class="lobby">\n    <div class="card">\n      '.concat(app.mode === "online" ? '<p class="note" style="margin:0 0 4px">Room code</p><div class="row"><span class="code">'.concat(esc(st.code), '</span><button data-act="copy">Copy code</button></div>\n      <p class="note">').concat(NET === "relay" ? "Everyone opens this website, types their name and this code. " + (isHost() ? "You are the host — keep this page open and on screen during the game." : "") : "Everyone opens this page, signs in to Claude, enters their name and this code.", "</p>") : '<h2>Practice table</h2><p class="note">Just you and three bots. Nothing is saved.</p>', '\n      <h2 style="margin-top:14px">Seats</h2>\n      ').concat(seats, '\n      <p class="note">Seat order is turn order. A dice roll at the start decides who is East and deals first.</p>\n      ').concat(me < 0 ? '<p class="note">Joining…</p>' : "", '\n      <div class="row" style="margin-top:10px">\n        ').concat(h ? '<button class="primary" data-act="start">Start game'.concat(humans < 4 ? " · " + (4 - humans) + " bot" + (4 - humans > 1 ? "s" : "") : "", "</button>") : '<span class="note">Waiting for the host to start…</span>', '\n        <button data-act="leave">Leave</button>\n      </div>\n    </div>\n    <div class="card">\n      <h2>Table stakes ').concat(h ? "" : '<span class="note">(set by host)</span>', '</h2>\n      <div class="set"><span>Play money per point</span>\n        <div class="row"><select id="currency" aria-label="Currency" ').concat(h ? "" : "disabled", ">").concat(["$", "£", "€", "¥", "HK$", "🪙"].map((c) => "<option ".concat(c === s.currency ? "selected" : "", ">").concat(c, "</option>")).join(""), '</select>\n        <input id="perPoint" type="number" inputmode="decimal" min="0" step="0.05" value="').concat(s.perPoint, '" style="width:120px" aria-label="Amount per point" ').concat(h ? "" : "disabled", '></div></div>\n      <div class="set"><span>Minimum faan to win</span><div class="opts">').concat(opt("minFaan", 0, "0 (any hand)")).concat(opt("minFaan", 1, "1")).concat(opt("minFaan", 3, "3 (classic)"), '</div></div>\n      <div class="set"><span>Faan limit (max hand)</span><div class="opts">').concat(opt("maxFaan", 8, "8")).concat(opt("maxFaan", 10, "10")).concat(opt("maxFaan", 13, "13"), '</div></div>\n      <div class="set"><span>Payout table</span><div class="opts">').concat(opt("table", "half", "Half-spicy 半辣")).concat(opt("table", "full", "Full-spicy 全辣"), '</div></div>\n      <div class="set"><span>Who pays on a discard win</span><div class="opts">').concat(opt("payMode", "full", "Discarder pays all")).concat(opt("payMode", "half", "Shared: discarder ½, others ¼"), '</div></div>\n      <div class="set"><span>Game length</span><div class="opts">').concat(opt("rounds", 1, "East round")).concat(opt("rounds", 2, "East + South")).concat(opt("rounds", 4, "Full 4 winds")).concat(opt("rounds", 0, "Until we stop"), '</div></div>\n      <table class="pay"><thead><tr><th>Hand</th><th>Points</th><th>Discard win</th><th>Self-drawn</th></tr></thead><tbody>').concat(payoutRows(s), '</tbody></table>\n      <p class="note">Self-drawn wins: each of the other three pays half the points.</p>\n    </div>\n  </section>');
   }
   function relSeats(me) {
     const b = me < 0 ? 0 : me;
     return { me: b, right: (b + 1) % 4, across: (b + 2) % 4, left: (b + 3) % 4 };
   }
   function seatTag(st, s) {
+    if (app.intro && app.intro.stage === "east") return '<span class="badge" title="Rolling for seats">?</span>';
     const w = MJ.seatWind(st, s);
     return '<span class="badge '.concat(s === st.round.dealer ? "d" : "", '" title="').concat(MJ.WIND_NAMES[w], " seat").concat(s === st.round.dealer ? " (dealer)" : "", '">').concat(WIND_CH[w], "</span>");
   }
@@ -2354,7 +2378,8 @@ if (typeof module !== "undefined") module.exports = MJ;
       return false;
     }
   })();
-  const DEAL = { wall: 1e3, roll: 1500, brk: 1500, step: 300, flower: 380, tail: 500 };
+  const DEAL = { eastRoll: 1300, eastDone: 2600, wall: 1e3, roll: 1500, pick: 2200, brk: 1800, step: 300, flower: 380, tail: 500 };
+  const eastRolls = (st) => st.round.handNo === 1 && !st.round.streak && st.round.eastRolls || null;
   function dealPlan(st) {
     const g = st.game, d = st.round.dealer, steps = [];
     for (let round = 0; round < 3; round++) for (let i = 0; i < 4; i++) steps.push({ seat: (d + i) % 4, n: 4 });
@@ -2366,7 +2391,8 @@ if (typeof module !== "undefined") module.exports = MJ;
   }
   function introMs(st) {
     const steps = dealPlan(st);
-    return DEAL.wall + DEAL.roll + DEAL.brk + steps.filter((s) => !s.back).length * DEAL.step + steps.filter((s) => s.back).length * DEAL.flower + DEAL.tail;
+    const er = eastRolls(st);
+    return (er ? er.length * DEAL.eastRoll + DEAL.eastDone : 0) + DEAL.wall + DEAL.roll + DEAL.pick + DEAL.brk + steps.filter((s) => !s.back).length * DEAL.step + steps.filter((s) => s.back).length * DEAL.flower + DEAL.tail;
   }
   function maybeStartIntro(st) {
     const g = st.game;
@@ -2376,14 +2402,50 @@ if (typeof module !== "undefined") module.exports = MJ;
     app.introSeen = key;
     if (g.discardCount || g.pile && g.pile.length || g.front !== g.dealFront || g.back !== g.dealBack) return;
     const steps = dealPlan(st);
-    const I = app.intro = { key, stage: "wall", front: 0, back: 0, given: [0, 0, 0, 0], flw: [0, 0, 0, 0], faces: [1, 1, 1], timers: [] };
+    const er = eastRolls(st);
+    const I = app.intro = { key, stage: er ? "east" : "wall", eastRound: 0, eastFaces: {}, front: 0, back: 0, given: [0, 0, 0, 0], flw: [0, 0, 0, 0], faces: [1, 1, 1], timers: [] };
     const at = (ms, fn) => I.timers.push(setTimeout(() => {
       if (app.intro === I) {
         fn();
         render();
       }
     }, ms));
-    let t = DEAL.wall;
+    let t = 0;
+    if (er) {
+      const spinEast = () => {
+        clearInterval(I.spin);
+        I.spin = setInterval(() => {
+          const r = er[I.eastRound];
+          I.eastFaces = {};
+          for (const p in r) I.eastFaces[p] = [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
+          I.eastRolling = true;
+          if (app.intro === I) render();
+        }, 110);
+      };
+      spinEast();
+      er.forEach((r, i) => {
+        t += DEAL.eastRoll - 500;
+        at(t, () => {
+          clearInterval(I.spin);
+          I.eastRolling = false;
+          I.eastFaces = r;
+          I.eastRound = i;
+        });
+        t += 500;
+        if (i < er.length - 1) at(t, () => {
+          I.eastRound = i + 1;
+          spinEast();
+        });
+      });
+      at(t, () => {
+        I.stage = "eastDone";
+      });
+      t += DEAL.eastDone;
+      at(t, () => {
+        I.stage = "wall";
+      });
+    }
+    t += DEAL.wall;
     at(t, () => {
       I.stage = "roll";
       I.spin = setInterval(() => {
@@ -2394,8 +2456,12 @@ if (typeof module !== "undefined") module.exports = MJ;
     t += DEAL.roll;
     at(t, () => {
       clearInterval(I.spin);
-      I.stage = "break";
+      I.stage = "pick";
       I.faces = (g.dice || [3, 2, 2]).slice();
+    });
+    t += DEAL.pick;
+    at(t, () => {
+      I.stage = "break";
     });
     t += DEAL.brk;
     at(t, () => {
@@ -2425,7 +2491,9 @@ if (typeof module !== "undefined") module.exports = MJ;
     app.intro = null;
     render();
   }
-  const breakStack = (st) => (ringSide(st.round.dealer) * 18 + (st.game.dice || [3, 2, 2]).reduce((a, b) => a + b, 0) % 18) % 72;
+  const wallDice = (st) => (st.game.dice || [3, 2, 2]).reduce((a, b) => a + b, 0);
+  const wallSeat = (st) => (st.round.dealer + wallDice(st) - 1) % 4;
+  const breakStack = (st) => (ringSide(wallSeat(st)) * 18 + wallDice(st) % 18) % 72;
   const frontStack = (st, taken) => (breakStack(st) + Math.floor(taken / 2)) % 72;
   const backStack = (st, taken) => (breakStack(st) - 1 - Math.floor(taken / 2) + 72) % 72;
   function stackRect(r, base) {
@@ -2464,10 +2532,23 @@ if (typeof module !== "undefined") module.exports = MJ;
   const dieSVG = (n) => '<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="18" fill="#fbf7ec" stroke="#c9bfa5" stroke-width="3"/>'.concat(PIPS[n].map(([x, y]) => '<circle cx="'.concat(x, '" cy="').concat(y, '" r="').concat(n === 1 ? 13 : 9, '" fill="').concat(n === 1 || n === 4 ? "#c4271f" : "#1a1a1a", '"/>')).join(""), "</svg>");
   function diceHTML(st) {
     const I = app.intro;
-    if (!I || I.stage !== "roll" && I.stage !== "break" && I.stage !== "wall") return "";
-    if (I.stage === "wall") return '<div class="dice"><span class="cap">'.concat(esc(MJ.nameOf(st, st.round.dealer)), " deals · building the wall</span></div>");
+    if (!I || I.stage === "deal") return "";
+    if (I.stage === "east" || I.stage === "eastDone") {
+      const er = eastRolls(st), r = I.eastFaces, done = I.stage === "eastDone";
+      const rows = [0, 1, 2, 3].map((p) => {
+        const f = r[p];
+        const win = done && p === st.round.dealer;
+        return '<div class="erow '.concat(win ? "win" : "", " ").concat(f ? "" : "out", '"><span class="enm">').concat(esc(MJ.nameOf(st, p)), "</span>").concat(f ? f.map((n) => '<span class="die sm '.concat(I.eastRolling ? "roll" : "", '">').concat(dieSVG(n), "</span>")).join("") + "<b>".concat(I.eastRolling ? "" : f[0] + f[1], "</b>") : '<span class="note">—</span>', "</div>");
+      }).join("");
+      const cap2 = done ? "".concat(esc(MJ.nameOf(st, st.round.dealer)), " rolled highest — ").concat(esc(MJ.nameOf(st, st.round.dealer)), " is East and deals first") : I.eastRound > 0 ? "Tie! The tied players roll again" : "Rolling to see who starts as East";
+      return '<div class="dice"><span class="cap">'.concat(cap2, '</span><div class="erows">').concat(rows, "</div></div>");
+    }
+    if (I.stage === "wall") return '<div class="dice"><span class="cap">'.concat(esc(MJ.nameOf(st, st.round.dealer)), " deals · the wall is built</span></div>");
     const total = I.faces.reduce((a, b) => a + b, 0);
-    return '<div class="dice"><div class="dicerow">'.concat(I.faces.map((n) => '<span class="die '.concat(I.stage === "roll" ? "roll" : "", '">').concat(dieSVG(n), "</span>")).join(""), '</div>\n    <span class="cap">').concat(I.stage === "roll" ? "Rolling…" : "Rolled ".concat(total, " — the wall opens ").concat(total % 18 || 18, " stacks along ").concat(esc(MJ.nameOf(st, st.round.dealer)), "'s wall"), "</span></div>");
+    const dice = '<div class="dicerow">'.concat(I.faces.map((n) => '<span class="die '.concat(I.stage === "roll" ? "roll" : "", '">').concat(dieSVG(n), "</span>")).join(""), "</div>");
+    const ws = wallSeat(st);
+    const cap = I.stage === "roll" ? "".concat(esc(MJ.nameOf(st, st.round.dealer)), " rolls to pick the wall…") : I.stage === "pick" ? "Rolled ".concat(total, " — counting ").concat(total, " around from the dealer lands on <b>").concat(ws === mySeat() ? "your" : esc(MJ.nameOf(st, ws)) + "'s", "</b> wall").concat(ws === st.round.dealer ? " (the dealer's own)" : "") : "Count ".concat(total % 18 || 18, " stacks along that wall — the draw starts here");
+    return '<div class="dice">'.concat(dice, '<span class="cap">').concat(cap, "</span></div>");
   }
   function boardHTML(st, me) {
     const g = st.game;
@@ -2476,7 +2557,8 @@ if (typeof module !== "undefined") module.exports = MJ;
     const I = app.intro;
     const back = I ? I.back : g.back || 0, front = I ? I.front : g.front != null ? g.front : 144 - g.wall.length - back;
     const dice = (g.dice || [3, 2, 2]).reduce((a, b) => a + b, 0);
-    const breakAt = (ringSide(st.round.dealer) * 18 + dice % 18) % 72;
+    const breakAt = breakStack(st);
+    const pickSide = I && (I.stage === "pick" || I.stage === "break") ? ringSide(wallSeat(st)) : -1;
     const nextFront = (breakAt + Math.floor(front / 2)) % 72;
     const base = me < 0 ? 0 : me;
     const cl = (x) => Math.max(0, Math.min(2, x));
@@ -2507,7 +2589,7 @@ if (typeof module !== "undefined") module.exports = MJ;
         w = T;
         h = L;
       }
-      stacks += '<i class="stk h'.concat(left).concat(I ? I.stage === "break" && r === breakAt ? " brk" : "" : r === nextFront && st.phase === "playing" ? " nx" : "", '" style="left:').concat(x.toFixed(2), "%;top:").concat(y.toFixed(2), "%;width:").concat(w.toFixed(2), "%;height:").concat(h.toFixed(2), "%;z-index:").concat(Math.round(y + h) + 1, '"></i>');
+      stacks += '<i class="stk h'.concat(left).concat(I ? (I.stage === "break" && r === breakAt ? " brk" : "") + (I.stage === "pick" && k === pickSide ? " wsel" : "") : r === nextFront && st.phase === "playing" ? " nx" : "", '" style="left:').concat(x.toFixed(2), "%;top:").concat(y.toFixed(2), "%;width:").concat(w.toFixed(2), "%;height:").concat(h.toFixed(2), "%;z-index:").concat(Math.round(y + h) + 1, '"></i>');
     }
     const pile = (g.pile || []).filter((p) => !p.claimed);
     const lastP = g.pile && g.pile.length ? g.pile[g.pile.length - 1] : null;
@@ -2537,7 +2619,7 @@ if (typeof module !== "undefined") module.exports = MJ;
     }
     if (!g || st.phase !== "playing" || me < 0) return "";
     const busy = !!app.pending;
-    if (app.intro) return '<div class="bar"><div class="row"><span class="msg">'.concat(app.intro.stage === "deal" ? "Dealing the tiles…" : app.intro.stage === "wall" ? "The wall is built." : "Rolling the dice to break the wall…", '</span><button data-act="skipDeal" style="margin-left:auto;flex:0 0 auto">Skip</button></div></div>');
+    if (app.intro) return '<div class="bar"><div class="row"><span class="msg">'.concat({ east: "Rolling for East…", eastDone: "East is decided.", wall: "The wall is built.", roll: "Rolling to pick the wall…", pick: "Picking the wall…", "break": "Finding where the draw starts…", deal: "Dealing the tiles…" }[app.intro.stage] || "", '</span><button data-act="skipDeal" style="margin-left:auto;flex:0 0 auto">Skip</button></div></div>');
     if (g.stage === "claim" && g.claim) {
       const o = g.claim.opts[me];
       if (o && !g.claim.resp[me]) {
