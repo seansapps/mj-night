@@ -1208,897 +1208,8 @@ if (typeof module !== "undefined") module.exports = MJ;
 
 </script>
 <script>
-{
-  let applySize2 = function() {
-    document.documentElement.style.setProperty("--tf", SIZES[prefs.size] ? SIZES[prefs.size][1] : 1);
-  }, dotColor2 = function(T, n, i) {
-    if (n === 1) return T.red;
-    if (n === 2) return [T.green, T.blue][i];
-    if (n === 3) return [T.blue, T.red, T.green][i];
-    if (n === 4) return [T.blue, T.green, T.green, T.blue][i];
-    if (n === 5) return i === 2 ? T.red : [T.blue, T.green, 0, T.green, T.blue][i];
-    if (n === 6) return i < 2 ? T.green : T.red;
-    if (n === 7) return i < 3 ? T.green : T.red;
-    if (n === 8) return T.blue;
-    return [T.blue, T.red, T.green][Math.floor(i / 3)];
-  }, glyph2 = function(T, x, y, size, fill, s) {
-    const f = 'font-family="'.concat(T.font, '" font-weight="').concat(T.weight, '" text-anchor="middle"');
-    const halo = T.art === "neon" ? '<text x="'.concat(x, '" y="').concat(y, '" font-size="').concat(size, '" ').concat(f, ' fill="none" stroke="').concat(fill, '" stroke-width="3" opacity=".28">').concat(s, "</text>") : "";
-    const engrave = T.art === "engraved" ? ' stroke="'.concat(fill, '" stroke-width=".35"') : "";
-    return halo + '<text x="'.concat(x, '" y="').concat(y, '" font-size="').concat(size, '" ').concat(f, ' fill="').concat(fill, '"').concat(engrave, ">").concat(s, "</text>");
-  }, dotArt2 = function(T, x, y, r, c, n, i) {
-    switch (T.art) {
-      case "brush": {
-        const C = 2 * Math.PI * r * 0.72, rot = (i * 67 + n * 23) % 360;
-        return '<circle cx="'.concat(x, '" cy="').concat(y, '" r="').concat(f1(r * 0.72), '" fill="none" stroke="').concat(c, '" stroke-width="').concat(f1(r * 0.5), '" stroke-linecap="round" stroke-dasharray="').concat(f1(C * 0.84), " ").concat(f1(C * 0.16), '" transform="rotate(').concat(rot, " ").concat(x, " ").concat(y, ')"/><circle cx="').concat(f1(x + r * 0.06), '" cy="').concat(f1(y - r * 0.05), '" r="').concat(f1(r * 0.2), '" fill="').concat(c, '"/>');
-      }
-      case "engraved":
-        return '<circle cx="'.concat(x, '" cy="').concat(y, '" r="').concat(f1(r * 0.92), '" fill="none" stroke="').concat(T.ink, '" stroke-width=".9"/><circle cx="').concat(x, '" cy="').concat(y, '" r="').concat(f1(r * 0.6), '" fill="none" stroke="').concat(c, '" stroke-width="1.2"/><circle cx="').concat(x, '" cy="').concat(y, '" r="').concat(f1(r * 0.22), '" fill="').concat(T.ink, '"/>') + (n === 1 ? '<circle cx="'.concat(x, '" cy="').concat(y, '" r="').concat(f1(r * 0.78), '" fill="none" stroke="').concat(T.ink, '" stroke-width=".5" stroke-dasharray="1.2 1.2"/>') : "");
-      case "blossom": {
-        let p = "";
-        for (let k = 0; k < 5; k++) {
-          const a = -Math.PI / 2 + k * 2 * Math.PI / 5;
-          p += '<circle cx="'.concat(f1(x + Math.cos(a) * r * 0.52), '" cy="').concat(f1(y + Math.sin(a) * r * 0.52), '" r="').concat(f1(r * 0.5), '" fill="').concat(c, '" opacity=".9"/>');
-        }
-        return p + '<circle cx="'.concat(x, '" cy="').concat(y, '" r="').concat(f1(r * 0.3), '" fill="#ffd24d"/>');
-      }
-      case "neon":
-        return '<circle cx="'.concat(x, '" cy="').concat(y, '" r="').concat(f1(r * 0.78), '" fill="none" stroke="').concat(c, '" stroke-width="').concat(f1(Math.max(2.4, r * 0.55)), '" opacity=".22"/><circle cx="').concat(x, '" cy="').concat(y, '" r="').concat(f1(r * 0.78), '" fill="none" stroke="').concat(c, '" stroke-width="1.3"/><circle cx="').concat(x, '" cy="').concat(y, '" r="').concat(f1(r * 0.2), '" fill="').concat(c, '"/>');
-      default:
-        return '<circle cx="'.concat(x, '" cy="').concat(y, '" r="').concat(r, '" fill="').concat(c, '"/><circle cx="').concat(x, '" cy="').concat(y, '" r="').concat(f1(r * 0.55), '" fill="').concat(T.face, '"/><circle cx="').concat(x, '" cy="').concat(y, '" r="').concat(f1(r * 0.25), '" fill="').concat(c, '"/>') + (n === 1 ? '<circle cx="'.concat(x, '" cy="').concat(y, '" r="').concat(f1(r * 0.8), '" fill="none" stroke="').concat(T.green, '" stroke-width="1.4"/>') : "");
-    }
-  }, stickArt2 = function(T, x, y, h, c) {
-    const y1 = f1(y - h / 2), y2 = f1(y + h / 2);
-    switch (T.art) {
-      case "brush":
-        return '<path d="M'.concat(x, " ").concat(y1, " Q").concat(x + 3.4, " ").concat(y, " ").concat(x, " ").concat(y2, " Q").concat(x - 3.4, " ").concat(y, " ").concat(x, " ").concat(y1, 'Z" fill="').concat(c, '"/><path d="M').concat(x - 2.2, " ").concat(y, " L").concat(x + 2.2, " ").concat(f1(y - 0.8), '" stroke="').concat(T.face, '" stroke-width=".9"/>');
-      case "engraved":
-        return '<rect x="'.concat(f1(x - 2.3), '" y="').concat(y1, '" width="4.6" height="').concat(h, '" rx="1" fill="none" stroke="').concat(c, '" stroke-width="1"/><line x1="').concat(x, '" y1="').concat(f1(y1 + 1.5), '" x2="').concat(x, '" y2="').concat(f1(y2 - 1.5), '" stroke="').concat(T.ink, '" stroke-width=".5"/><line x1="').concat(f1(x - 2.3), '" y1="').concat(y, '" x2="').concat(f1(x + 2.3), '" y2="').concat(y, '" stroke="').concat(T.ink, '" stroke-width=".8"/>');
-      case "blossom":
-        return '<rect x="'.concat(f1(x - 2.8), '" y="').concat(y1, '" width="5.6" height="').concat(h, '" rx="2.8" fill="').concat(c, '"/><rect x="').concat(f1(x - 1.4), '" y="').concat(f1(y1 + 1.5), '" width="1.2" height="').concat(f1(h * 0.45), '" rx=".6" fill="#fff" opacity=".7"/>');
-      case "neon":
-        return '<line x1="'.concat(x, '" y1="').concat(y1, '" x2="').concat(x, '" y2="').concat(y2, '" stroke="').concat(c, '" stroke-width="4" stroke-linecap="round" opacity=".22"/><line x1="').concat(x, '" y1="').concat(y1, '" x2="').concat(x, '" y2="').concat(y2, '" stroke="').concat(c, '" stroke-width="1.4" stroke-linecap="round"/><circle cx="').concat(x, '" cy="').concat(y, '" r="1.1" fill="').concat(c, '"/>');
-      default:
-        return '<rect x="'.concat(f1(x - 2.4), '" y="').concat(y1, '" width="4.8" height="').concat(h, '" rx="2.4" fill="').concat(c, '"/><rect x="').concat(f1(x - 2.8), '" y="').concat(f1(y - 0.8), '" width="5.6" height="1.6" rx=".8" fill="').concat(c, '" opacity=".7"/><line x1="').concat(x, '" y1="').concat(f1(y1 + 2), '" x2="').concat(x, '" y2="').concat(f1(y2 - 2), '" stroke="').concat(T.face, '" stroke-width=".8" opacity=".6"/>');
-    }
-  }, birdArt2 = function(T) {
-    const g = T.green, r = T.red;
-    switch (T.art) {
-      case "engraved":
-      case "neon": {
-        const w = T.art === "neon" ? 1.4 : 1, glow = T.art === "neon" ? '<g opacity=".25" stroke-width="4">' : "";
-        const body = (s) => '<path d="M20 40 L10 50 M20 40 L30 50 M20 40 L20 50" stroke="'.concat(r, '" fill="none" stroke-width="').concat(s, '"/><ellipse cx="20" cy="30" rx="8" ry="11" fill="none" stroke="').concat(g, '" stroke-width="').concat(s, '"/><circle cx="20" cy="15" r="5.5" fill="none" stroke="').concat(g, '" stroke-width="').concat(s, '"/><path d="M25 15 L29 16 L25 17" fill="none" stroke="').concat(r, '" stroke-width="').concat(s, '"/>');
-        return (glow ? '<g opacity=".25">'.concat(body(4), "</g>") : "") + body(w) + '<circle cx="18.5" cy="14" r="1" fill="'.concat(T.ink, '"/>');
-      }
-      case "blossom":
-        return '<ellipse cx="20" cy="31" rx="11" ry="12" fill="'.concat(T.green, '"/><circle cx="20" cy="17" r="7" fill="').concat(T.green, '"/><path d="M26 17 L31 18.5 L26 20Z" fill="#ffb02e"/><circle cx="22" cy="16" r="1.4" fill="').concat(T.ink, '"/><circle cx="16" cy="20" r="1.8" fill="').concat(T.red, '" opacity=".6"/><path d="M12 31 Q20 38 28 31" stroke="#fff" stroke-width="1.4" fill="none"/><circle cx="20" cy="5" r="2.2" fill="').concat(T.red, '"/>');
-      case "brush":
-        return '<path d="M20 40 Q12 46 8 51 Q16 47 20 44 Q24 47 32 51 Q28 46 20 40Z" fill="'.concat(r, '"/><path d="M20 19 Q30 24 28 34 Q26 42 20 42 Q13 41 12 32 Q11 23 20 19Z" fill="').concat(g, '"/><circle cx="21" cy="15" r="5" fill="').concat(g, '"/><path d="M25 14 L30 15.5 L25 17Z" fill="').concat(r, '"/><circle cx="20" cy="14" r="1.1" fill="').concat(T.face, '"/>');
-      default:
-        return '<path d="M20 40 L9 50 L14 40 Z M20 40 L31 50 L26 40 Z" fill="'.concat(r, '"/><ellipse cx="20" cy="30" rx="8" ry="11" fill="').concat(g, '"/><circle cx="20" cy="15" r="5.5" fill="').concat(g, '"/><path d="M20 13 L27 15 L20 17Z" fill="').concat(r, '"/><circle cx="18.5" cy="14" r="1.2" fill="').concat(T.face, '"/><path d="M14 27 Q20 35 26 27" stroke="').concat(T.face, '" stroke-width="1.3" fill="none"/>');
-    }
-  }, whiteDragon2 = function(T) {
-    const c = T.blue;
-    switch (T.art) {
-      case "brush":
-        return '<rect x="8" y="9" width="24" height="34" rx="3" fill="none" stroke="'.concat(c, '" stroke-width="3.2" stroke-dasharray="70 6 30 4" stroke-linecap="round"/>');
-      case "engraved":
-        return '<rect x="8" y="9" width="24" height="34" fill="none" stroke="'.concat(T.ink, '" stroke-width="1.2"/><rect x="11" y="12" width="18" height="28" fill="none" stroke="').concat(c, '" stroke-width="1.6"/><rect x="14" y="15" width="12" height="22" fill="none" stroke="').concat(T.ink, '" stroke-width=".6"/>');
-      case "blossom":
-        return '<rect x="8" y="9" width="24" height="34" rx="8" fill="none" stroke="'.concat(c, '" stroke-width="3"/><circle cx="20" cy="26" r="3" fill="').concat(T.red, '" opacity=".5"/>');
-      case "neon":
-        return '<rect x="9" y="10" width="22" height="32" rx="3" fill="none" stroke="'.concat(c, '" stroke-width="5" opacity=".22"/><rect x="9" y="10" width="22" height="32" rx="3" fill="none" stroke="').concat(c, '" stroke-width="1.5"/>');
-      default:
-        return '<rect x="8" y="9" width="24" height="34" rx="2" fill="none" stroke="'.concat(c, '" stroke-width="2.6"/><rect x="12" y="13" width="16" height="26" rx="1" fill="none" stroke="').concat(c, '" stroke-width="1"/>');
-    }
-  }, tradContent2 = function(t, T) {
-    const s = t[0], n = +t.slice(1);
-    if (s === "m") return glyph2(T, 20, 22, 17, T.ink, NUMS[n - 1]) + glyph2(T, 20, 46, 19, T.red, "萬");
-    if (s === "p") return DOTS[n].map(([x, y], i) => dotArt2(T, x, y, DOTR[n], dotColor2(T, n, i), n, i)).join("");
-    if (s === "s") {
-      if (n === 1) return birdArt2(T);
-      const [h, pos] = STICKS[n];
-      return pos.map(([x, y], i) => stickArt2(T, x, y, h, (RED_STICK[n] || []).includes(i) ? T.red : T.green)).join("");
-    }
-    if (s === "w") return glyph2(T, 20, 36, 27, T.ink, "東南西北"[n - 1]);
-    if (s === "d") {
-      if (n === 1) return glyph2(T, 20, 37, 29, T.red, "中");
-      if (n === 2) return glyph2(T, 20, 37, 29, T.green, "發");
-      return whiteDragon2(T);
-    }
-    const col = s === "f" ? T.red : T.blue;
-    return glyph2(T, 20, 36, 21, col, (s === "f" ? "梅蘭菊竹" : "春夏秋冬")[n - 1]);
-  }, easyContent2 = function(t, T) {
-    const s = t[0], n = +t.slice(1);
-    const txt = (x, y, size, fill, v) => '<text x="'.concat(x, '" y="').concat(y, '" font-size="').concat(size, '" fill="').concat(fill, '" text-anchor="middle" font-family="Lexend,system-ui,sans-serif" font-weight="800">').concat(v, "</text>");
-    if ("mps".includes(s)) {
-      const col2 = { m: T.red, p: T.blue, s: T.green }[s];
-      return txt(20, 31, 28, col2, n) + txt(20, 46, 9, T.ink, { m: "CRAK", p: "DOT", s: "BAM" }[s]);
-    }
-    if (s === "w") return txt(20, 31, 28, T.ink, "ESWN"[n - 1]) + txt(20, 46, 8.5, T.ink, ["EAST", "SOUTH", "WEST", "NORTH"][n - 1]);
-    if (s === "d") {
-      const col2 = [T.red, T.green, T.blue][n - 1];
-      const box = n === 3 ? '<rect x="11" y="8" width="18" height="22" rx="3" fill="none" stroke="'.concat(col2, '" stroke-width="2.6"/>') : '<rect x="11" y="8" width="18" height="22" rx="3" fill="'.concat(col2, '"/>');
-      return box + txt(20, 45, 8.5, col2, ["RED", "GREEN", "WHITE"][n - 1]);
-    }
-    const col = s === "f" ? T.red : T.blue;
-    return txt(20, 31, 26, col, n) + txt(20, 46, 8, col, s === "f" ? "FLOWER" : "SEASON");
-  }, cornerLabel2 = function(t) {
-    const s = t[0], n = +t.slice(1);
-    if ("mps".includes(s)) return String(n);
-    if (s === "w") return "ESWN"[n - 1];
-    if (s === "d") return ["R", "G", "Wh"][n - 1];
-    return "";
-  }, faceDecor2 = function(T) {
-    switch (T.art) {
-      case "engraved":
-        return '<rect x="2.6" y="2.6" width="34.8" height="46.8" rx="1.5" fill="none" stroke="'.concat(T.ink, '" stroke-width=".5" opacity=".45"/>');
-      case "neon":
-        return '<rect x="1.5" y="1.5" width="37" height="49" rx="'.concat(T.rx - 1, '" fill="none" stroke="').concat(T.blue, '" stroke-width=".6" opacity=".35"/>');
-      case "blossom":
-        return '<circle cx="35" cy="47" r="2.2" fill="'.concat(T.red, '" opacity=".18"/><circle cx="31.5" cy="48.5" r="1.4" fill="').concat(T.red, '" opacity=".14"/>');
-      case "brush":
-        return '<path d="M3 49 Q20 46.5 37 49" stroke="'.concat(T.green, '" stroke-width=".7" fill="none" opacity=".35"/>');
-      default:
-        return "";
-    }
-  }, backArt2 = function(T) {
-    const base = '<rect x=".5" y="2.5" width="39" height="53" rx="'.concat(T.rx, '" fill="').concat(T.edge, '" opacity=".85"/><rect x=".5" y=".5" width="39" height="51" rx="').concat(T.rx, '" fill="').concat(T.back, '"/>');
-    switch (T.art) {
-      case "engraved":
-        return base + '<path d="M6 10 Q20 7 34 11 M6 20 Q20 17 34 21 M6 30 Q20 28 34 31 M6 40 Q20 38 34 41" stroke="'.concat(T.back2, '" stroke-width="1.6" fill="none"/>');
-      case "blossom":
-        return base + '<rect x="5" y="5" width="30" height="42" rx="7" fill="'.concat(T.back2, '"/><circle cx="20" cy="26" r="5" fill="#fff" opacity=".55"/>');
-      case "neon":
-        return base + '<rect x="5" y="5" width="30" height="42" rx="3" fill="none" stroke="'.concat(T.back2, '" stroke-width="1.4"/>');
-      case "brush":
-        return base + '<rect x="5" y="5" width="30" height="42" rx="5" fill="'.concat(T.back2, '"/><path d="M10 40 Q20 12 30 40" stroke="').concat(T.back, '" stroke-width="2" fill="none" opacity=".6"/>');
-      default:
-        return base + '<rect x="5" y="5" width="30" height="42" rx="3" fill="'.concat(T.back2, '"/>');
-    }
-  }, tileSVG2 = function(t, back) {
-    const T = THEMES[prefs.theme] || THEMES.classic;
-    const key = prefs.theme + prefs.face + prefs.labels + (back ? "BACK" : t);
-    if (svgCache.has(key)) return svgCache.get(key);
-    let inner;
-    if (back) inner = backArt2(T);
-    else {
-      const easy = prefs.face === "easy";
-      let content = easy ? easyContent2(t, T) : tradContent2(t, T);
-      const bonus = t[0] === "f" || t[0] === "x";
-      const lab = 'font-family="Lexend,sans-serif" font-weight="800"';
-      if (!easy && bonus) content += '<text x="7" y="11" font-size="9" fill="'.concat(T.ink, '" text-anchor="middle" ').concat(lab, ">").concat(t.slice(1), "</text>");
-      else if (!easy && prefs.labels && cornerLabel2(t)) {
-        content = '<g transform="translate(6,9) scale(.74)">'.concat(content, '</g><text x="3.2" y="9.4" font-size="8.6" fill="').concat(T.ink, '" opacity=".85" ').concat(lab, ">").concat(cornerLabel2(t), "</text>");
-      }
-      const grad = T.art === "neon" ? '<rect x=".5" y=".5" width="39" height="51" rx="'.concat(T.rx, '" fill="url(#mjneon)"/>') : "";
-      inner = '<rect x=".5" y="2.5" width="39" height="53" rx="'.concat(T.rx, '" fill="').concat(T.edge, '"/><rect x=".5" y=".5" width="39" height="51" rx="').concat(T.rx, '" fill="').concat(T.face, '" stroke="rgba(0,0,0,.2)"/>').concat(grad).concat(faceDecor2(T)).concat(content);
-    }
-    const svg = '<svg viewBox="0 0 40 56" aria-hidden="true">'.concat(inner, "</svg>");
-    svgCache.set(key, svg);
-    return svg;
-  }, tileHTML2 = function(t, cls, attrs) {
-    const label = t ? MJ.tileName(t) : "Hidden tile";
-    const tag = attrs && attrs.includes("data-act") ? "button" : "span";
-    return "<".concat(tag, ' class="tile ').concat(cls || "", '" ').concat(attrs || "", " ").concat(tag === "span" ? 'role="img"' : "", ' aria-label="').concat(esc(label), '" title="').concat(esc(label), '">').concat(tileSVG2(t, !t), "</").concat(tag, ">");
-  }, toast2 = function(msg) {
-    const old = $(".toast");
-    if (old) old.remove();
-    const d = document.createElement("div");
-    d.className = "toast";
-    d.textContent = msg;
-    document.body.appendChild(d);
-    setTimeout(() => d.remove(), 3800);
-  }, fmtMoney2 = function(v, sign) {
-    const cur = S() && S().settings.currency || "$";
-    const a = Math.abs(v).toFixed(2);
-    return (sign ? v > 0 ? "+" : v < 0 ? "−" : "" : v < 0 ? "−" : "") + cur + a;
-  }, markPresent2 = function(p) {
-    if (!host.st || !p) return;
-    host.seen[p] = Date.now();
-    const s = MJ.seatOf(host.st, p);
-    if (s >= 0 && host.st.seats[s].auto && !host.st.seats[s].left && MJ.setAway(host.st, s, false)) {
-      host.st.v++;
-      hostChanged2();
-    }
-  }, markGone2 = function(p) {
-    if (!host.st) return;
-    const s = MJ.seatOf(host.st, p);
-    if (s >= 0 && p !== pid && (host.st.phase === "playing" || host.st.phase === "roundEnd") && MJ.setAway(host.st, s, true)) {
-      host.st.v++;
-      hostChanged2();
-    }
-  }, checkAway2 = function() {
-    const st = host.st;
-    if (!st || app.mode !== "online" || !(st.phase === "playing" || st.phase === "roundEnd")) return;
-    const now = Date.now();
-    st.seats.forEach((p, s) => {
-      if (!p || p.bot || p.auto || p.pid === pid) return;
-      if (!host.seen[p.pid]) {
-        host.seen[p.pid] = now;
-        return;
-      }
-      if (now - host.seen[p.pid] > AWAY_MS) markGone2(p.pid);
-    });
-  }, hostApply2 = function(fromPid, action, seq) {
-    const st = host.st;
-    if (fromPid !== pid) host.seen[fromPid] = Date.now();
-    const r = MJ.act(st, fromPid, action) || {};
-    st.acks[fromPid] = seq != null ? seq : (st.acks[fromPid] || 0) + 1;
-    if (r.error) st.errors[fromPid] = { msg: r.error, seq: st.acks[fromPid] };
-    st.v++;
-    if (fromPid === pid) {
-      app.seq = st.acks[pid];
-      if (r.error) toast2(r.error);
-    }
-    hostChanged2();
-    if (fromPid !== pid) markPresent2(fromPid);
-    return r;
-  }, hostChanged2 = function() {
-    app.st = host.st;
-    render2();
-    publish2();
-    scheduleBots2();
-  }, scheduleBots2 = function() {
-    if (host.botTimer || !host.st || !MJ.botAction(host.st)) return;
-    host.botTimer = setTimeout(() => {
-      host.botTimer = null;
-      if (!host.st) return;
-      try {
-        MJ.runBot(host.st);
-      } catch (e) {
-        console.error(e);
-      }
-      host.st.v++;
-      hostChanged2();
-    }, BOT_DELAY);
-  }, publish2 = function() {
-    if (app.mode !== "online" || !host.st) return;
-    if (NET === "relay") {
-      relayBroadcast2();
-      store.set("mj_host_" + app.code, host.st);
-    } else queueWrite();
-  }, becomeHost2 = function(st) {
-    host.seen = {};
-    clearInterval(host.awayTimer);
-    host.awayTimer = setInterval(checkAway2, 5e3);
-    host.st = JSON.parse(JSON.stringify(st));
-    host.st.hostId = pid;
-    host.st.hostBeat = Date.now();
-    app.st = host.st;
-    app.seq = Math.max(app.seq, host.st.acks[pid] || 0);
-    if (app.mode === "online" && NET === "db") {
-      const col = app.db.collection("rooms/" + app.code + "/intents");
-      const un = col.onSnapshot((qs) => {
-        if (!host.st) return;
-        const list = (qs.docs || []).map((d) => d.data()).filter((it) => it && it.pid && it.action);
-        list.sort((a, b) => (a.at || 0) - (b.at || 0));
-        for (const it of list) if ((host.st.acks[it.pid] || 0) < it.seq) hostApply2(it.pid, it.action, it.seq);
-      }, (e) => console.error(e));
-      host.unsubIntents = typeof un === "function" ? un : null;
-      clearInterval(host.beat);
-      host.beat = setInterval(() => {
-        if (host.st) {
-          host.st.hostBeat = Date.now();
-          queueWrite();
-        }
-      }, 15e3);
-      const unp = app.db.collection("rooms/" + app.code + "/pings").onSnapshot((qs) => {
-        for (const d of qs.docs || []) {
-          const m = d.data();
-          if (m && m.pid && Date.now() - (m.at || 0) < AWAY_MS) markPresent2(m.pid);
-        }
-      }, () => {
-      });
-      host.unsubPings = typeof unp === "function" ? unp : null;
-      queueWrite();
-    }
-    scheduleBots2();
-  }, stepDown2 = function() {
-    if (host.unsubIntents) host.unsubIntents();
-    if (host.unsubPings) {
-      try {
-        host.unsubPings();
-      } catch (e) {
-      }
-      host.unsubPings = null;
-    }
-    clearInterval(host.beat);
-    clearTimeout(host.botTimer);
-    clearInterval(host.awayTimer);
-    host.st = null;
-    host.botTimer = null;
-    host.unsubIntents = null;
-  }, loadMqtt2 = function() {
-    if (window.mqtt) return Promise.resolve();
-    return new Promise((res, rej) => {
-      const s = document.createElement("script");
-      s.src = "mqtt.min.js";
-      s.onload = res;
-      s.onerror = () => rej(new Error("Could not load the connection library. Check your internet connection."));
-      document.head.appendChild(s);
-    });
-  }, relaySub2 = function(t) {
-    R.subs.add(t);
-    for (const c of R.clients) if (c.connected) c.subscribe(t, { qos: 1 });
-  }, relayPub2 = function(t, obj, retain) {
-    const s = JSON.stringify(obj);
-    let sent = false;
-    for (const c of R.clients) if (c.connected) {
-      c.publish(t, s, { qos: 1, retain: !!retain });
-      sent = true;
-    }
-    return sent;
-  }, relayClose2 = function() {
-    clearInterval(R.helloTimer);
-    clearTimeout(R.bcastTimer);
-    for (const c of R.clients) {
-      try {
-        c.end(true);
-      } catch (e) {
-      }
-    }
-    R.clients = [];
-    R.handlers = [];
-    R.subs = /* @__PURE__ */ new Set();
-    R.lastV = -1;
-  }, relayOnConnect2 = function() {
-    app.relayOk = true;
-    if (host.st && app.mode === "online") {
-      relayPresence2();
-      relayBroadcastNow2();
-    } else if (app.mode === "online") relayHello2();
-    render2();
-  }, viewFor2 = function(st, viewer) {
-    const v = JSON.parse(JSON.stringify(st));
-    const g = v.game;
-    if (g && v.phase === "playing") {
-      const seat = MJ.seatOf(v, viewer);
-      for (let s = 0; s < 4; s++) if (s !== seat) g.hands[s] = g.hands[s].map(() => "?");
-      g.wall = g.wall.map(() => "?");
-      if (g.turn !== seat) g.drawn = null;
-      if (g.claim) {
-        const mine = g.claim.opts[seat];
-        g.claim.opts = mine ? { [seat]: mine } : {};
-        g.claim.resp = seat >= 0 && g.claim.resp[seat] ? { [seat]: g.claim.resp[seat] } : {};
-      }
-    } else if (g) {
-      g.wall = g.wall.map(() => "?");
-    }
-    for (const k of Object.keys(v.errors || {})) if (k !== viewer) delete v.errors[k];
-    return v;
-  }, relayPresence2 = function(online = true) {
-    relayPub2(R.base + "/host", { online, hostId: pid, at: Date.now() }, true);
-  }, relaySendTo2 = function(p) {
-    if (host.st) relayPub2(R.base + "/out/" + p, { type: "state", st: viewFor2(host.st, p) });
-  }, relayBroadcastNow2 = function() {
-    if (!host.st) return;
-    const ids = new Set(host.known || []);
-    for (const s of host.st.seats) if (s && !s.bot) ids.add(s.pid);
-    ids.delete(pid);
-    for (const p of ids) relaySendTo2(p);
-  }, relayBroadcast2 = function() {
-    clearTimeout(R.bcastTimer);
-    R.bcastTimer = setTimeout(relayBroadcastNow2, 60);
-  }, relayCheckTaken2 = function(code) {
-    return new Promise((res) => {
-      let found = null;
-      R.handlers.push((topic, m) => {
-        if (topic === R.base + "/host" && m && m.online && m.hostId !== pid) found = m;
-      });
-      relaySub2(R.base + "/host");
-      setTimeout(() => res(!!found), 1800);
-    });
-  }, relayHello2 = function() {
-    relayPub2(R.base + "/in", { type: "hello", pid });
-  }, genCode2 = function() {
-    const A = "ABCDEFGHJKLMNPQRSTUVWXYZ";
-    let s = "";
-    for (let i = 0; i < 4; i++) s += A[Math.floor(Math.random() * A.length)];
-    return s;
-  }, cleanup2 = function() {
-    for (const u of app.unsub) try {
-      u();
-    } catch (e) {
-    }
-    app.unsub = [];
-    if (NET === "relay" && host.st && app.mode === "online") relayPresence2(false);
-    stepDown2();
-    if (NET === "relay") {
-      setTimeout(relayClose2, 300);
-      if (wakeLock) {
-        try {
-          wakeLock.release();
-        } catch (e) {
-        }
-        wakeLock = null;
-      }
-    }
-    app.mode = null;
-    app.code = null;
-    app.st = null;
-    app.sel = null;
-    app.pending = 0;
-    app.modal = null;
-    app.connected = false;
-  }, onRoomState2 = function(st) {
-    app.st = st;
-    if (app.pending && (st.acks[pid] || 0) >= app.pending) {
-      const er = st.errors && st.errors[pid];
-      if (er && er.seq === app.pending && er.seq !== app.lastErrSeq) {
-        app.lastErrSeq = er.seq;
-        toast2(er.msg);
-      }
-      app.pending = 0;
-    }
-    render2();
-  }, subscribeRoom2 = function(code) {
-    const un = app.db.doc("rooms/" + code).onSnapshot((snap) => {
-      if (!snap.exists) {
-        if (!host.st) {
-          toast2("That room no longer exists.");
-          cleanup2();
-          render2();
-        }
-        return;
-      }
-      const st = snap.data();
-      if (host.st) {
-        if (st.hostId !== pid) {
-          stepDown2();
-        } else return;
-      }
-      if (st.hostId === pid) {
-        becomeHost2(st);
-        render2();
-        return;
-      }
-      onRoomState2(st);
-    }, (e) => {
-      console.error(e);
-      toast2("Lost connection to the room.");
-    });
-    if (typeof un === "function") app.unsub.push(un);
-  }, startLocal2 = function() {
-    const name = readName2();
-    if (!name) return;
-    cleanup2();
-    app.mode = "local";
-    app.code = "PRACTICE";
-    const st = MJ.newRoom("PRACTICE", pid, name);
-    host.st = st;
-    app.st = st;
-    render2();
-  }, readName2 = function() {
-    const el = $("#nm");
-    const name = (el ? el.value : prefs.name).trim().slice(0, 18);
-    if (!name) {
-      toast2("Enter your name first.");
-      if (el) el.focus();
-      return "";
-    }
-    const changed = prefs.name !== name;
-    prefs.name = name;
-    savePrefs();
-    if (changed) prefsSync();
-    return name;
-  }, stylePrefsChanged2 = function() {
-    prefs.styleAt = Date.now();
-    savePrefs();
-    clearTimeout(prefsPushTimer);
-    prefsPushTimer = setTimeout(prefsSync, 1200);
-  }, render2 = function() {
-    applySize2();
-    const st = S();
-    if (app.modal === "hideResult" && (!st || st.phase === "playing" || st.phase === "lobby")) app.modal = null;
-    const chip = $("#roomchip");
-    chip.textContent = app.mode === "online" ? "Room " + app.code : app.mode === "local" ? "Practice" : "";
-    const root = $("#app");
-    const focusId = document.activeElement && document.activeElement.id;
-    if (!app.mode || !st) root.innerHTML = homeHTML2();
-    else if (st.phase === "lobby") root.innerHTML = lobbyHTML2(st);
-    else root.innerHTML = tableHTML2(st);
-    if (focusId && document.getElementById(focusId) && ["nm", "code", "perPoint"].includes(focusId)) {
-      const el = document.getElementById(focusId);
-      el.focus();
-      try {
-        const n = el.value.length;
-        el.setSelectionRange(n, n);
-      } catch (e) {
-      }
-    }
-    renderModal2();
-  }, homeHTML2 = function() {
-    const hash = (location.hash || "").slice(1).toUpperCase();
-    return '<section class="home">\n    <div class="fan">'.concat(["d1", "w1", "m8", "p5", "s1", "d2"].map((t) => tileHTML2(t)).join(""), '</div>\n    <div><h1>Mahjong Night</h1><p class="sub">Hong Kong rules for the family table, wherever everyone is. One person creates a room, everyone else joins with the 4-letter code.</p></div>\n    <label for="nm">Your name<input id="nm" maxlength="18" autocomplete="nickname" value="').concat(esc(prefs.name), '" placeholder="e.g. Grandma"></label>\n    <button class="primary" data-act="create">Create a room</button>\n    <div class="join"><input id="code" maxlength="4" placeholder="CODE" autocapitalize="characters" aria-label="Room code" value="').concat(esc(/^[A-Z]{4}$/.test(hash) ? hash : ""), '"><button class="gold" data-act="join">Join</button></div>\n    ').concat(prefs.lastRoom && prefs.lastRoom !== "PRACTICE" ? '<button data-act="rejoin">Rejoin room '.concat(esc(prefs.lastRoom), "</button>") : "", '\n    <button data-act="local">Practice offline against 3 bots</button>\n    ').concat(app.busy ? '<p class="note"><b>'.concat(esc(app.busy), "</b></p>") : "", '\n    <p class="note">').concat(NET === "relay" ? "Send everyone this website link and your room code — no accounts needed. The person who creates the room is the host: keep their screen on and the page open while you play (a computer is best). Empty seats are filled by bots." : app.dbReady ? app.db ? "Everyone needs this page and must be signed in to Claude with permission to edit it (share it from the Share button, not view-only). Empty seats are filled by bots." : "Online rooms are unavailable here — you need to be signed in to Claude on this page. Practice mode still works." : "Connecting…", "</p>\n  </section>");
-  }, payoutRows2 = function(s) {
-    return [s.minFaan, 3, 5, 7, 10, 13].filter((f, i, a) => f <= s.maxFaan && a.indexOf(f) === i && f >= s.minFaan).map((f) => {
-      const P = MJ.points(f, s);
-      return "<tr><td>".concat(f, " faan").concat(f === s.maxFaan ? " (limit)" : "", "</td><td>").concat(fmtPts(P), "</td><td>").concat(fmtMoney2(P * s.perPoint), "</td><td>").concat(fmtMoney2(P / 2 * s.perPoint), " ×3</td></tr>");
-    }).join("");
-  }, lobbyHTML2 = function(st) {
-    const s = st.settings, h = isHost();
-    const seats = st.seats.map((p, i) => '<div class="seat"><span class="w">'.concat(WIND_CH[i], '</span>\n    <span class="n">').concat(p ? esc(p.name) + (p.pid === st.hostId ? ' <span class="badge">host</span>' : "") + (p.pid === pid ? ' <span class="badge">you</span>' : "") : '<span class="note">Empty — a bot will play</span>', "</span>\n    ").concat(h ? '<button data-act="swap" data-seat="'.concat(i, '" aria-label="Move down a seat">Move ↓</button>') : "", "\n    ").concat(h && p && p.pid !== st.hostId ? '<button data-act="kick" data-seat="'.concat(i, '">Remove</button>') : "", "</div>")).join("");
-    const opt = (key, val, label) => '<button data-act="set" data-k="'.concat(key, '" data-v="').concat(val, '" aria-pressed="').concat(String(s[key]) === String(val), '" ').concat(h ? "" : "disabled", ">").concat(label, "</button>");
-    const humans = st.seats.filter(Boolean).length;
-    const me = mySeat();
-    return '<section class="lobby">\n    <div class="card">\n      '.concat(app.mode === "online" ? '<p class="note" style="margin:0 0 4px">Room code</p><div class="row"><span class="code">'.concat(esc(st.code), '</span><button data-act="copy">Copy code</button></div>\n      <p class="note">').concat(NET === "relay" ? "Everyone opens this website, types their name and this code. " + (isHost() ? "You are the host — keep this page open and on screen during the game." : "") : "Everyone opens this page, signs in to Claude, enters their name and this code.", "</p>") : '<h2>Practice table</h2><p class="note">Just you and three bots. Nothing is saved.</p>', '\n      <h2 style="margin-top:14px">Seats</h2>\n      ').concat(seats, '\n      <p class="note">Seat order is turn order. East deals first.</p>\n      ').concat(me < 0 ? '<p class="note">Joining…</p>' : "", '\n      <div class="row" style="margin-top:10px">\n        ').concat(h ? '<button class="primary" data-act="start">Start game'.concat(humans < 4 ? " · " + (4 - humans) + " bot" + (4 - humans > 1 ? "s" : "") : "", "</button>") : '<span class="note">Waiting for the host to start…</span>', '\n        <button data-act="leave">Leave</button>\n      </div>\n    </div>\n    <div class="card">\n      <h2>Table stakes ').concat(h ? "" : '<span class="note">(set by host)</span>', '</h2>\n      <div class="set"><span>Play money per point</span>\n        <div class="row"><select id="currency" aria-label="Currency" ').concat(h ? "" : "disabled", ">").concat(["$", "£", "€", "¥", "HK$", "🪙"].map((c) => "<option ".concat(c === s.currency ? "selected" : "", ">").concat(c, "</option>")).join(""), '</select>\n        <input id="perPoint" type="number" inputmode="decimal" min="0" step="0.05" value="').concat(s.perPoint, '" style="width:120px" aria-label="Amount per point" ').concat(h ? "" : "disabled", '></div></div>\n      <div class="set"><span>Minimum faan to win</span><div class="opts">').concat(opt("minFaan", 0, "0 (any hand)")).concat(opt("minFaan", 1, "1")).concat(opt("minFaan", 3, "3 (classic)"), '</div></div>\n      <div class="set"><span>Faan limit (max hand)</span><div class="opts">').concat(opt("maxFaan", 8, "8")).concat(opt("maxFaan", 10, "10")).concat(opt("maxFaan", 13, "13"), '</div></div>\n      <div class="set"><span>Payout table</span><div class="opts">').concat(opt("table", "half", "Half-spicy 半辣")).concat(opt("table", "full", "Full-spicy 全辣"), '</div></div>\n      <div class="set"><span>Who pays on a discard win</span><div class="opts">').concat(opt("payMode", "full", "Discarder pays all")).concat(opt("payMode", "half", "Shared: discarder ½, others ¼"), '</div></div>\n      <div class="set"><span>Game length</span><div class="opts">').concat(opt("rounds", 1, "East round")).concat(opt("rounds", 2, "East + South")).concat(opt("rounds", 4, "Full 4 winds")).concat(opt("rounds", 0, "Until we stop"), '</div></div>\n      <table class="pay"><thead><tr><th>Hand</th><th>Points</th><th>Discard win</th><th>Self-drawn</th></tr></thead><tbody>').concat(payoutRows2(s), '</tbody></table>\n      <p class="note">Self-drawn wins: each of the other three pays half the points.</p>\n    </div>\n  </section>');
-  }, relSeats2 = function(me) {
-    const b = me < 0 ? 0 : me;
-    return { me: b, right: (b + 1) % 4, across: (b + 2) % 4, left: (b + 3) % 4 };
-  }, seatTag2 = function(st, s) {
-    const w = MJ.seatWind(st, s);
-    return '<span class="badge '.concat(s === st.round.dealer ? "d" : "", '" title="').concat(MJ.WIND_NAMES[w], " seat").concat(s === st.round.dealer ? " (dealer)" : "", '">').concat(WIND_CH[w], "</span>");
-  }, oppHTML2 = function(st, s, pos, area) {
-    const g = st.game, p = st.seats[s];
-    const turn = g && g.stage === "discard" && g.turn === s && st.phase === "playing";
-    const bal = st.balances[s];
-    const melds = g ? g.melds[s].map((m) => meldHTML(m, "xs")).join("") : "";
-    const flowers = g && g.flowers[s].length ? '<span class="meld fl">'.concat(g.flowers[s].map((t) => tileHTML2(t, "xs")).join(""), "</span>") : "";
-    return '<div class="opp '.concat(area, " ").concat(turn ? "turn" : "", '" aria-label="').concat(esc(p.name), ", ").concat(pos, '">\n    <div class="top">').concat(seatTag2(st, s), '<span class="nm">').concat(esc(p.name), "</span>").concat(p.auto ? '<span class="badge" title="A bot is playing this seat">bot</span>' : "", '<span class="arw" aria-hidden="true">').concat({ "p-top": "▲", "p-left side": "◀", "p-right side": "▶" }[area] || "", '</span></div>\n    <div class="top meta"><span class="note cnt"><i class="mini-back" aria-hidden="true"></i>').concat(g ? g.hands[s].length : 0, '</span><span class="money ').concat(moneyCls(bal), '">').concat(fmtMoney2(bal, true), "</span></div>\n    ").concat(melds || flowers ? '<div class="ptiles">'.concat(melds).concat(flowers, "</div>") : "", "\n  </div>");
-  }, boardHTML2 = function(st, me) {
-    const g = st.game;
-    if (!g) return "";
-    const T = 7, L = (100 - 2 * T) / 18;
-    const back = g.back || 0, front = g.front != null ? g.front : 144 - g.wall.length - back;
-    const dice = (g.dice || [3, 2, 2]).reduce((a, b) => a + b, 0);
-    const breakAt = (ringSide(st.round.dealer) * 18 + dice % 18) % 72;
-    const nextFront = (breakAt + Math.floor(front / 2)) % 72;
-    const base = me < 0 ? 0 : me;
-    const cl = (x) => Math.max(0, Math.min(2, x));
-    let stacks = "";
-    for (let r = 0; r < 72; r++) {
-      const k = Math.floor(r / 18), j = r % 18, rel = ((4 - k) % 4 - base + 4) % 4;
-      const left = Math.max(0, 2 - cl(front - 2 * ((r - breakAt + 72) % 72)) - cl(back - 2 * ((breakAt - 1 - r + 72) % 72)));
-      if (!left) continue;
-      let x, y, w, h;
-      if (rel === 0) {
-        x = T + (17 - j) * L;
-        y = 100 - T;
-        w = L;
-        h = T;
-      } else if (rel === 3) {
-        x = 0;
-        y = T + (17 - j) * L;
-        w = T;
-        h = L;
-      } else if (rel === 2) {
-        x = T + j * L;
-        y = 0;
-        w = L;
-        h = T;
-      } else {
-        x = 100 - T;
-        y = T + j * L;
-        w = T;
-        h = L;
-      }
-      stacks += '<i class="stk h'.concat(left).concat(r === nextFront && st.phase === "playing" ? " nx" : "", '" style="left:').concat(x.toFixed(2), "%;top:").concat(y.toFixed(2), "%;width:").concat(w.toFixed(2), "%;height:").concat(h.toFixed(2), "%;z-index:").concat(Math.round(y + h) + 1, '"></i>');
-    }
-    const pile = (g.pile || []).filter((p) => !p.claimed);
-    const lastP = g.pile && g.pile.length ? g.pile[g.pile.length - 1] : null;
-    const pileHTML = pile.map((p) => tileHTML2(p.t, p === lastP && st.phase === "playing" ? "last" : "")).join("");
-    const turnRel = st.phase === "playing" && g.stage === "discard" ? (g.turn - base + 4) % 4 : -1;
-    const Th = THEMES[prefs.theme] || THEMES.classic;
-    return '<div class="bwrap"><div class="board" style="--wb:'.concat(Th.back, ";--wb2:").concat(Th.back2, ";--iv:").concat(prefs.theme === "midnight" ? "#cfd6e6" : Th.face, '" role="img" aria-label="Table: ').concat(g.wall.length, " tiles left in the wall, ").concat(pile.length, ' discards">\n    <div class="compass" aria-hidden="true"><span>').concat("東南西北"[st.round.prevailing], "</span><small>").concat(g.wall.length, " left · dice ").concat(dice, "</small></div>\n    ").concat(stacks).concat(turnRel >= 0 ? '<b class="turnbar r'.concat(turnRel, '"></b>') : "", '\n    <div class="center ').concat(pile.length > 70 ? "dense" : "", '">').concat(pileHTML, "</div>\n  </div></div>");
-  }, tableHTML2 = function(st) {
-    const g = st.game, me = mySeat(), R2 = relSeats2(me);
-    const host_off = NET === "db" && !isHost() && app.mode === "online" && Date.now() - (st.hostBeat || 0) > 5e4 && me >= 0;
-    const info = '<div class="info"><span><b>'.concat(MJ.WIND_NAMES[st.round.prevailing], "</b> round</span><span>Hand <b>").concat(st.round.handNo, "</b>").concat(st.round.streak ? " · dealer repeat " + st.round.streak : "", "</span><span>Wall <b>").concat(g ? g.wall.length : 0, "</b></span>\n    <span>").concat(esc(st.settings.currency)).concat(st.settings.perPoint, "/pt · min ").concat(st.settings.minFaan, ' faan</span>\n    <button data-act="scores" style="min-height:34px;font-size:13px;margin-left:auto">Scores</button>').concat(isHost() ? '<button data-act="endGame" style="min-height:34px;font-size:13px">End game</button>' : app.mode === "online" ? '<button data-act="leaveGame" style="min-height:34px;font-size:13px">Leave</button>' : "", "</div>");
-    const arena = '<div class="arena">'.concat(oppHTML2(st, R2.across, "across the table", "p-top")).concat(oppHTML2(st, R2.left, "on your left", "p-left side")).concat(boardHTML2(st, me)).concat(oppHTML2(st, R2.right, "on your right", "p-right side"), "</div>");
-    const log = g ? '<div class="log" aria-live="polite">'.concat(g.log.slice(-2).map(esc).join(" · "), "</div>") : "";
-    return '<section class="table">\n    '.concat(NET === "relay" && app.mode === "online" && !isHost() && (app.hostOnline === false || app.relayOk === false) ? '<div class="banner"><span>'.concat(app.relayOk === false ? "Reconnecting…" : "The host has stepped away — the game continues when they reopen it.", "</span></div>") : "", "\n    ").concat(NET === "relay" && app.mode === "online" && isHost() && app.relayOk === false ? '<div class="banner"><span>Reconnecting to the game server…</span></div>' : "", "\n    ").concat(host_off ? '<div class="banner"><span>The host\'s browser seems to be away. Anyone can pick up hosting and the game continues.</span><button class="gold" data-act="takeover">Take over hosting</button></div>' : "", "\n    ").concat(info).concat(arena).concat(log, "\n    ").concat(actionBarHTML2(st, me), "\n    ").concat(me >= 0 ? mineHTML2(st, me) : watchHTML2(st), "\n  </section>");
-  }, watchHTML2 = function(st) {
-    const open = st.seats.map((p, i) => i).filter((i) => st.seats[i] && (st.seats[i].bot || st.seats[i].auto));
-    if (st.phase === "gameOver") return '<p class="note">This game is over. The host can start a rematch from the lobby.</p>';
-    if (!open.length) return '<div class="bar"><span class="msg">You are watching. Every seat has a player right now — a seat opens up if someone leaves.</span></div>';
-    return '<div class="bar you"><span class="msg">You are watching. Take over a seat to play:</span>\n    <div class="row">'.concat(open.map((i) => '<button class="gold" data-act="takeSeat" data-seat="'.concat(i, '" ').concat(app.pending ? "disabled" : "", ">").concat(seatTag2(st, i), " ").concat(esc(st.seats[i].name)).concat(st.seats[i].bot ? "" : " (bot playing)", " · ").concat(fmtMoney2(st.balances[i], true), "</button>")).join(""), "</div>\n    <span class=\"note\">You'll play that seat's tiles and carry on with its score. You can't see anyone's tiles until you sit down.</span></div>");
-  }, actionBarHTML2 = function(st, me) {
-    const g = st.game;
-    if (g && st.phase === "roundEnd" && app.modal === "hideResult") {
-      return '<div class="bar you"><span class="msg">Hand over — take a look at the table.</span><div class="row"><button class="gold" data-act="showResult">Show result</button>'.concat(me >= 0 ? '<button class="primary" data-act="next" '.concat(app.pending ? "disabled" : "", ">Deal next hand</button>") : "", "</div></div>");
-    }
-    if (!g || st.phase !== "playing" || me < 0) return "";
-    const busy = !!app.pending;
-    if (g.stage === "claim" && g.claim) {
-      const o = g.claim.opts[me];
-      if (o && !g.claim.resp[me]) {
-        const t = g.claim.tile, rob = g.claim.kind === "rob";
-        const btns = [];
-        if (o.win) btns.push('<button class="primary" data-act="claim" data-c="win" '.concat(busy ? "disabled" : "", ">Mahjong! ").concat(o.win.faan, " faan · ").concat(fmtMoney2(MJ.points(o.win.faan, st.settings) * st.settings.perPoint, true), "</button>"));
-        if (o.kong) btns.push('<button class="gold" data-act="claim" data-c="kong" '.concat(busy ? "disabled" : "", ">Kong</button>"));
-        if (o.pung) btns.push('<button class="gold" data-act="claim" data-c="pung" '.concat(busy ? "disabled" : "", ">Pung</button>"));
-        for (const k of o.chows) btns.push('<button data-act="claim" data-c="chow" data-k="'.concat(k, '" ').concat(busy ? "disabled" : "", ' aria-label="Chow ').concat([0, 1, 2].map((j) => MJ.tileName(MJ.KIND[k + j])).join(", "), '">Chow <span class="meld" style="vertical-align:middle">').concat([0, 1, 2].map((j) => tileHTML2(MJ.KIND[k + j], "xs")).join(""), "</span></button>"));
-        btns.push('<button data-act="claim" data-c="pass" '.concat(busy ? "disabled" : "", ">Pass</button>"));
-        return '<div class="bar you"><div class="row"><span class="msg">'.concat(rob ? esc(MJ.nameOf(st, g.claim.from)) + " is adding to a kong — rob it?" : esc(MJ.nameOf(st, g.claim.from)) + " discarded", "</span>").concat(tileHTML2(t, "sm"), '</div><div class="row">').concat(btns.join(""), "</div></div>");
-      }
-      return '<div class="bar"><span class="msg note">'.concat(o ? "Waiting for the others…" : "Players are deciding whether to claim the discard…", "</span></div>");
-    }
-    if (g.stage === "discard" && g.turn === me) {
-      const so = MJ.selfOptions(st, me);
-      const btns = [];
-      if (so && so.win) btns.push('<button class="primary" data-act="selfWin" '.concat(busy ? "disabled" : "", ">Mahjong! Self-drawn · ").concat(so.win.faan, " faan</button>"));
-      if (so) for (const k of so.kongs) btns.push('<button class="gold" data-act="kong" data-t="'.concat(k.t, '" ').concat(busy ? "disabled" : "", ">").concat(k.kind === "add" ? "Add to kong" : "Concealed kong", ' <span class="meld" style="vertical-align:middle">').concat(tileHTML2(k.t, "xs"), "</span></button>"));
-      const sel = app.sel && g.hands[me][app.sel.i] === app.sel.t ? app.sel : null;
-      btns.push('<button class="'.concat(so && so.win ? "" : "primary", '" data-act="discard" ').concat(!sel || busy ? "disabled" : "", ">").concat(sel ? "Discard " + esc(MJ.tileName(sel.t)) : "Pick a tile to discard", "</button>"));
-      const below = so && so.winBelowMin ? '<span class="note">Your hand is complete but worth only '.concat(so.winBelowMin.faan, " faan — the table minimum is ").concat(st.settings.minFaan, ".</span>") : "";
-      return '<div class="bar you"><span class="msg">Your turn — tap a tile, tap again to discard.</span>'.concat(below, '<div class="row">').concat(btns.join(""), "</div></div>");
-    }
-    return '<div class="bar"><span class="msg note">Waiting for '.concat(esc(MJ.nameOf(st, g.turn)), "…</span></div>");
-  }, mineHTML2 = function(st, me) {
-    const g = st.game;
-    if (!g) return "";
-    const hand = g.hands[me];
-    const myTurn = st.phase === "playing" && g.stage === "discard" && g.turn === me;
-    const drawnLast = myTurn && g.drawn && hand[hand.length - 1] === g.drawn;
-    if (app.sel && hand[app.sel.i] !== app.sel.t) app.sel = null;
-    const tiles = hand.map((t, i) => tileHTML2(t, (app.sel && app.sel.i === i ? "sel" : "") + (drawnLast && i === hand.length - 1 ? " gapl" : ""), 'data-act="tile" data-i="'.concat(i, '"'))).join("");
-    const exposed = g.melds[me].length || g.flowers[me].length ? '<div class="row" style="gap:4px">'.concat(g.melds[me].map((m) => meldHTML(m, "sm")).join("")).concat(g.flowers[me].map((t) => tileHTML2(t, "sm")).join(""), "</div>") : "";
-    return '<div class="mine">\n    <div class="row" style="justify-content:space-between"><span>'.concat(seatTag2(st, me), " <b>").concat(esc(st.seats[me].name), '</b> <span class="note">(you)</span></span><span class="money ').concat(moneyCls(st.balances[me]), '"><b>').concat(fmtMoney2(st.balances[me], true), "</b></span></div>\n    ").concat(exposed, '\n    <div class="hand ').concat(prefs.size === "l" ? "wrap" : "", '">').concat(tiles, "</div>\n    ").concat(meterHTML2(st, me), "\n  </div>");
-  }, waitRows2 = function(st, list) {
-    const s = st.settings;
-    return list.map((w) => {
-      const ok = w.discard.faan >= s.minFaan || w.self && w.self.faan >= s.minFaan;
-      const dP = MJ.points(w.discard.faan, s), sP = w.self ? MJ.points(w.self.faan, s) : 0;
-      const parts = [];
-      parts.push(w.discard.faan >= s.minFaan ? "Discard: <b>".concat(w.discard.faan, " faan</b> ").concat(fmtMoney2(dP * s.perPoint, true)) : "Discard: ".concat(w.discard.faan, " faan (below min)"));
-      if (w.self) parts.push(w.self.faan >= s.minFaan ? "Self-draw: <b>".concat(w.self.faan, " faan</b> ").concat(fmtMoney2(sP * 1.5 * s.perPoint, true)) : "Self-draw: ".concat(w.self.faan, " faan (below min)"));
-      return '<div class="wt '.concat(ok ? "" : "no", '">').concat(tileHTML2(w.t, "sm"), "<span>").concat(parts.join(" · "), ' <span class="note">· ').concat(w.left, " left</span></span></div>");
-    }).join("");
-  }, meterHTML2 = function(st, me) {
-    const g = st.game;
-    if (st.phase !== "playing") return "";
-    const banked = MJ.bankedFaan(st, me);
-    const hand = g.hands[me];
-    const s = st.settings;
-    const chips = banked.items.map((i) => '<span class="chip">'.concat(esc(i[0]), " +").concat(i[1], "</span>")).join("") || '<span class="chip">Nothing banked yet</span>';
-    let body = "";
-    let headline = "";
-    const myTurn = g.stage === "discard" && g.turn === me;
-    if (myTurn) {
-      const so = MJ.selfOptions(st, me);
-      if (so && so.win) {
-        const P = MJ.points(so.win.faan, s);
-        headline = "".concat(so.win.faan, " faan <small>· winning hand now · ").concat(fmtMoney2(P * 1.5 * s.perPoint, true), " self-drawn</small>");
-        body = '<div class="chips">'.concat(so.win.items.map((i) => '<span class="chip">'.concat(esc(i[0]), " +").concat(i[1], "</span>")).join("")).concat(so.win.limits.map((l) => '<span class="chip">'.concat(esc(l), " · limit</span>")).join(""), "</div>");
-      } else {
-        const sel = app.sel && hand[app.sel.i] === app.sel.t ? app.sel : null;
-        if (sel) {
-          const rest = hand.slice();
-          rest.splice(sel.i, 1);
-          const sh = MJ.handShanten(st, me, rest);
-          if (sh === 0) {
-            const ws = MJ.waits(st, me, rest);
-            headline = "".concat(banked.faan, " faan banked <small>· discard ").concat(esc(MJ.tileName(sel.t)), " → ready</small>");
-            body = '<div class="waits">'.concat(waitRows2(st, ws), "</div>");
-          } else headline = "".concat(banked.faan, " faan banked <small>· discarding ").concat(esc(MJ.tileName(sel.t)), " leaves you ").concat(sh, " tile").concat(sh > 1 ? "s" : "", " from ready</small>");
-        } else {
-          const ready = [];
-          let bestSh = 9;
-          for (const t of [...new Set(hand)]) {
-            const rest = hand.slice();
-            rest.splice(rest.indexOf(t), 1);
-            const sh = MJ.handShanten(st, me, rest);
-            bestSh = Math.min(bestSh, sh);
-            if (sh === 0) ready.push(t);
-          }
-          headline = "".concat(banked.faan, " faan banked <small>· ").concat(ready.length ? "you can be ready this turn" : "best discard leaves you " + bestSh + " from ready", "</small>");
-          if (ready.length) body = '<div class="row" style="gap:4px"><span class="note">Ready after discarding:</span>'.concat(ready.map((t) => tileHTML2(t, "xs")).join(""), '<span class="note">(select one to see payouts)</span></div>');
-        }
-      }
-    } else {
-      const sh = MJ.handShanten(st, me, hand);
-      const ws0 = sh === 0 ? MJ.waits(st, me, hand) : [];
-      if (sh === 0 && ws0.length) {
-        const ws = ws0;
-        const best = Math.max(...ws.map((w) => Math.max(w.discard.faan, w.self ? w.self.faan : 0)));
-        headline = "Ready! <small>· up to ".concat(best, " faan · ").concat(banked.faan, " banked</small>");
-        body = '<div class="waits">'.concat(waitRows2(st, ws), "</div>");
-      } else headline = "".concat(banked.faan, " faan banked <small>· ").concat(sh, " tile").concat(sh > 1 ? "s" : "", " from ready</small>");
-    }
-    return '<div class="meter" aria-live="polite"><span class="note">Hand value</span><div class="big">'.concat(headline, '</div><div class="chips">').concat(chips, "</div>").concat(body, '\n    <span class="note">Minimum to win: ').concat(s.minFaan, " faan. Concealed, self-drawn and no-flower bonuses are added when you win.</span></div>");
-  }, renderModal2 = function() {
-    let m = $(".modal");
-    const st = S();
-    let html = "";
-    const showResult = st && (st.phase === "roundEnd" || st.phase === "gameOver") && app.modal !== "hideResult" && !app.modal;
-    if (app.modal === "leaveConfirm") html = '<h2>Leave this game?</h2><p class="note">A bot will play your seat. Rejoin with the same name and code to take it back.</p><div class="row"><button class="primary" data-act="leaveYes">Leave game</button><button data-act="close">Stay</button></div>';
-    else if (app.modal === "appearance") html = appearanceHTML2();
-    else if (app.modal === "rules") html = rulesHTML2();
-    else if (app.modal === "scores" && st) html = scoresHTML2(st);
-    else if (showResult) html = st.phase === "gameOver" ? gameOverHTML2(st) : resultHTML2(st);
-    if (!html) {
-      if (m) m.remove();
-      return;
-    }
-    if (!m) {
-      m = document.createElement("div");
-      m.className = "modal";
-      document.body.appendChild(m);
-    }
-    m.innerHTML = '<div class="sheet" role="dialog" aria-modal="true">'.concat(html, "</div>");
-  }, resultHTML2 = function(st) {
-    const r = st.result, me = mySeat();
-    const busy = !!app.pending;
-    let head, detail = "";
-    if (r.draw) {
-      head = "Draw game";
-      detail = '<p class="note">The wall ran out. No money changes hands and the dealer stays.</p>';
-    } else {
-      const who = r.winner === me ? "You win!" : esc(MJ.nameOf(st, r.winner)) + " wins!";
-      head = "".concat(who, ' <span class="note" style="font-size:16px">').concat(r.selfDrawn ? "Self-drawn" : "Off " + (r.from === me ? "your" : esc(MJ.nameOf(st, r.from)) + "'s") + " discard", "</span>");
-      detail = '<div class="row" style="gap:4px">'.concat(r.melds.map((m) => meldHTML(m, "sm")).join("")).concat(r.hand.map((t) => tileHTML2(t, "sm" + (t === r.winTile ? "" : ""))).join("")).concat(r.flowers.map((t) => tileHTML2(t, "xs")).join(""), '</div>\n      <div class="row" style="gap:6px"><span class="note">Winning tile</span>').concat(tileHTML2(r.winTile, "sm last"), '</div>\n      <div class="items">').concat(r.items.map((i) => "<div><span>".concat(esc(i[0]), "</span><b>").concat(i[1], "</b></div>")).join("")).concat(r.limits.map((l) => "<div><span>".concat(esc(l), "</span><b>Limit</b></div>")).join(""), "\n      <div><span><b>Total").concat(r.capped ? " (capped at " + st.settings.maxFaan + ")" : "", "</b></span><b>").concat(r.faan, " faan = ").concat(fmtPts(r.points), " pts</b></div></div>");
-    }
-    const g = st.game;
-    const handOf = (s) => g ? '<div class="row" style="gap:4px">'.concat(g.melds[s].map((m) => meldHTML(m, "sm")).join("")).concat(g.hands[s].every((t) => t !== "?") ? g.hands[s].map((t) => tileHTML2(t, "sm")).join("") : "").concat(g.flowers[s].map((t) => tileHTML2(t, "xs")).join(""), "</div>") : "";
-    const mine = me >= 0 && g && (r.draw || r.winner !== me) ? '<div class="yours"><span class="note">Your hand</span>'.concat(handOf(me), "</div>") : "";
-    const others = g ? [0, 1, 2, 3].filter((s) => s !== me && (r.draw || s !== r.winner)) : [];
-    const everyone = others.length && others.every((s) => g.hands[s].every((t) => t !== "?")) ? '<details class="all"><summary>Everyone\'s hands</summary>'.concat(others.map((s) => '<div class="yours"><span class="note">'.concat(esc(MJ.nameOf(st, s)), "</span>").concat(handOf(s), "</div>")).join(""), "</details>") : "";
-    const xfer = st.seats.map((p, i) => "<div><span>".concat(esc(p.name)).concat(i === me ? " (you)" : "", '</span><span class="money ').concat(moneyCls(r.deltas[i]), '">').concat(r.deltas[i] ? fmtMoney2(r.deltas[i], true) : "—", '</span><span class="money ').concat(moneyCls(st.balances[i]), '">').concat(fmtMoney2(st.balances[i], true), "</span></div>")).join("");
-    return '<div class="res-h">'.concat(head, "</div>").concat(detail).concat(mine).concat(everyone, '\n    <div class="xfer"><div class="note"><span>Player</span><span>This hand</span><span>Total</span></div>').concat(xfer, '</div>\n    <div class="row">').concat(me >= 0 ? '<button class="primary" data-act="next" '.concat(busy ? "disabled" : "", ">Deal next hand</button>") : '<span class="note">Waiting for the next deal…</span>', '<button data-act="peek">Look at the table</button>').concat(isHost() ? '<button data-act="endGame">End game</button>' : "", "</div>");
-  }, gameOverHTML2 = function(st) {
-    const order = [0, 1, 2, 3].sort((a, b) => st.balances[b] - st.balances[a]);
-    return '<div class="res-h">Game over</div>\n    <div class="xfer">'.concat(order.map((i, n) => "<div><span>".concat(n === 0 ? "🏆 " : "").concat(esc(st.seats[i].name), '</span><span></span><span class="money ').concat(moneyCls(st.balances[i]), '"><b>').concat(fmtMoney2(st.balances[i], true), "</b></span></div>")).join(""), '</div>\n    <p class="note">').concat(st.history.length, ' hands played.</p>\n    <div class="row">').concat(isHost() ? '<button class="primary" data-act="start">Rematch</button><button data-act="toLobby">Back to lobby</button>' : '<span class="note">The host can start a rematch.</span>', '<button data-act="scores">Hand history</button><button data-act="leave">Leave room</button></div>');
-  }, scoresHTML2 = function(st) {
-    const cols = st.seats.map((p) => "<th>".concat(esc(p.name), "</th>")).join("");
-    const rows = st.history.slice().reverse().map((h) => "<tr><td>".concat(h.n, ". ").concat(esc(h.text), "</td>").concat(h.deltas.map((d) => '<td class="money '.concat(moneyCls(d), '">').concat(d ? fmtMoney2(d, true) : "—", "</td>")).join(""), "</tr>")).join("");
-    return '<button class="x" data-act="close">Close</button><h2>Scores</h2>\n    <div class="scroll"><table class="hist"><thead><tr><th>Hand</th>'.concat(cols, "</tr></thead><tbody>\n    <tr><td><b>Totals</b></td>").concat(st.balances.map((b) => '<td class="money '.concat(moneyCls(b), '"><b>').concat(fmtMoney2(b, true), "</b></td>")).join(""), "</tr>").concat(rows, "</tbody></table></div>");
-  }, appearanceHTML2 = function() {
-    const sample = ["m3", "p5", "s1", "s6", "d1"];
-    const cur = prefs.theme;
-    const themes = Object.entries(THEMES).map(([k, T]) => {
-      prefs.theme = k;
-      const h = '<button data-act="theme" data-v="'.concat(k, '" aria-pressed="').concat(k === cur, '"><b>').concat(T.name, '</b><span class="row">').concat(sample.map((t) => tileHTML2(t)).join(""), "</span></button>");
-      return h;
-    }).join("");
-    prefs.theme = cur;
-    const pill = (key, val, label) => '<button data-act="pref" data-k="'.concat(key, '" data-v="').concat(val, '" aria-pressed="').concat(String(prefs[key]) === String(val), '">').concat(label, "</button>");
-    return '<button class="x" data-act="close">Done</button><h2>Your tiles</h2><p class="note">Only changes what you see — everyone picks their own.</p>\n    <div class="themes">'.concat(themes, '</div>\n    <div class="set"><span>Tile faces</span><div class="opts">').concat(pill("face", "trad", FACES.trad)).concat(pill("face", "easy", FACES.easy), '</div></div>\n    <div class="set"><span>Corner numbers on traditional tiles</span><div class="opts">').concat(pill("labels", true, "On")).concat(pill("labels", false, "Off"), '</div></div>\n    <div class="set"><span>Tile size</span><div class="opts">').concat(Object.entries(SIZES).map(([k, v]) => pill("size", k, v[0])).join(""), '</div></div>\n    <div class="row" style="gap:3px">').concat(["m1", "m5", "m9", "p1", "p8", "s1", "s9", "w3", "d2", "f1", "x3"].map((t) => tileHTML2(t)).join("")).concat(tileHTML2(null), "</div>");
-  }, rulesHTML2 = function() {
-    const s = S() && S().settings || MJ.defaultSettings();
-    const lim = MJ.points(s.maxFaan, s);
-    const card = (ex, badge) => '<div class="rx"><div class="rxh"><b>'.concat(esc(ex.name), '</b><span class="badge ').concat(badge === "Limit" ? "d" : "", '">').concat(badge, "</span></div>\n    ").concat(ex.g ? '<div class="rxt">'.concat(exTiles(ex), "</div>") : "", "<p>").concat(esc(ex.why), "</p></div>");
-    const byF = [1, 2, 3, 5, 6, 7, 8].map((f) => {
-      const list = RULE_EX.filter((e) => e.f === f);
-      return "<h3>".concat(f, ' faan</h3><div class="rxg">').concat(list.map((e) => card(e, "+" + f)).join(""), "</div>");
-    }).join("");
-    return '<button class="x" data-act="close">Close</button><div class="rules">\n  <h2>Hong Kong rules</h2>\n  <h3>Winning shape</h3>\n  <p>Four sets plus a pair. A <b>chow</b> is a run of three in one suit, a <b>pung</b> is three alike, and a <b>kong</b> is four alike (you draw a replacement tile).</p>\n  <div class="rxt"><span class="meld">'.concat("m2 m3 m4".split(" ").map((t) => tileHTML2(t, "rt")).join(""), '</span><span class="meld">').concat("p6 p6 p6".split(" ").map((t) => tileHTML2(t, "rt")).join(""), '</span><span class="meld">').concat("s9 s9 s9 s9".split(" ").map((t) => tileHTML2(t, "rt")).join(""), '</span><span class="meld">').concat("w2 w2".split(" ").map((t) => tileHTML2(t, "rt")).join(""), '</span></div>\n  <p class="note">Chow · pung · kong · pair</p>\n  <p>Claim a discard for Pung or Kong from anyone, but Chow only from the player on your left. Mahjong beats Pung beats Chow; if two players can win on the same tile, the next in turn takes it. Flowers are set aside and replaced from the back of the wall. The dealer stays on a win or a draw. Only legal moves are ever offered.</p>\n  <p>This table: at least <b>').concat(s.minFaan, " faan</b> to win, capped at <b>").concat(s.maxFaan, "</b>.</p>\n  <h3>Bonuses for how you win (1 faan each)</h3>\n  <p><b>Self-drawn</b>: you draw the winning tile yourself. <b>Concealed hand</b>: you never claimed a discard (concealed kongs are fine). <b>No flowers</b>: you collected none. <b>Last tile</b>: you won on the final tile of the wall or the final discard. <b>Kong replacement</b>: the replacement tile after a kong wins. <b>Robbing a kong</b>: you win on the tile someone adds to their pung.</p>\n  ").concat(byF, '\n  <h2 style="margin-top:18px">Special high-value hands</h2>\n  <p>These are <b>limit hands</b>: worth the full ').concat(s.maxFaan, " faan no matter what else is in them (").concat(fmtPts(lim), " points, ").concat(fmtMoney2(lim * s.perPoint), ' off a discard at this table). Rare, and worth going for.</p>\n  <div class="rxg">').concat(LIMIT_EX.map((e) => card(e, "Limit")).join(""), "</div>\n  <h3>Paying</h3>\n  <p>Points by faan (").concat(s.table === "full" ? "full-spicy" : "half-spicy", "): ").concat([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].filter((f) => f <= s.maxFaan).map((f) => f + "→" + MJ.points(f, s)).join(", "), ". Win off a discard: ").concat(s.payMode === "full" ? "the discarder pays all the points" : "the discarder pays half, the other two a quarter each", ". Self-drawn: each other player pays half the points. Money = points × ").concat(esc(s.currency)).concat(s.perPoint, '.</p>\n  <p class="note">Faan add up: a hand can score several patterns at once. House rules vary between families; this follows common Hong Kong old-style scoring.</p></div>');
-  }, showErr2 = function(where, err) {
-    const msg = err && (err.message || err.reason || err) || "unknown error";
-    const line = err && err.stack ? String(err.stack).split("\n").slice(0, 2).join(" | ") : "";
-    toast2("Problem (" + where + "): " + String(msg).slice(0, 160) + (line ? " — " + line.slice(0, 160) : ""));
-    console.error(where, err);
-  }, onClick2 = function(e) {
-    const t0 = e.target && e.target.nodeType === 3 ? e.target.parentNode : e.target;
-    const b = t0 && t0.closest ? t0.closest("[data-act]") : null;
-    if (!b) {
-      if (t0 && t0.classList && t0.classList.contains("modal") && app.modal) {
-        app.modal = null;
-        render2();
-      }
-      return;
-    }
-    const act = b.dataset.act, st = S();
-    switch (act) {
-      case "create":
-        return createRoom();
-      case "join":
-        return joinRoom($("#code").value);
-      case "rejoin":
-        return joinRoom(prefs.lastRoom);
-      case "local":
-        return startLocal2();
-      case "copy": {
-        try {
-          navigator.clipboard.writeText(st.code).then(() => toast2("Code copied"), () => toast2("Code: " + st.code));
-        } catch (er) {
-          toast2("Code: " + st.code);
-        }
-        return;
-      }
-      case "leaveGame":
-        app.modal = "leaveConfirm";
-        return render2();
-      case "leaveYes": {
-        app.modal = null;
-        if (NET === "relay") relayPub2(R.base + "/in", { type: "intent", pid, seq: Math.max(app.seq, st && st.acks[pid] || 0) + 1, action: { type: "leave" } });
-        else send({ type: "leave" });
-        setTimeout(() => {
-          cleanup2();
-          render2();
-        }, NET === "relay" ? 400 : 1500);
-        return;
-      }
-      case "takeSeat":
-        return send({ type: "takeSeat", seat: +b.dataset.seat, name: prefs.name });
-      case "leave": {
-        if (st && st.phase === "lobby") send({ type: "leave" });
-        if (app.mode === "online" && isHost() && st.phase !== "lobby" && st.phase !== "gameOver") {
-          toast2("You are hosting — end the game first, or others will need to take over.");
-        }
-        cleanup2();
-        render2();
-        return;
-      }
-      case "set":
-        return send({ type: "settings", settings: { [b.dataset.k]: b.dataset.v } });
-      case "kick":
-        return send({ type: "kick", seat: +b.dataset.seat });
-      case "swap":
-        return send({ type: "swapSeat", from: +b.dataset.seat, to: (+b.dataset.seat + 1) % 4 });
-      case "start":
-        app.modal = null;
-        return send({ type: "start" });
-      case "toLobby":
-        app.modal = null;
-        return send({ type: "toLobby" });
-      case "endGame":
-        app.modal = null;
-        return send({ type: "endGame" });
-      case "next":
-        app.modal = null;
-        return send({ type: "next" });
-      case "takeover": {
-        if (!st) return;
-        becomeHost2(st);
-        hostChanged2();
-        toast2("You are now hosting this game.");
-        return;
-      }
-      case "tile": {
-        const i = +b.dataset.i, me = mySeat(), g = st.game;
-        const t = g.hands[me][i];
-        const myTurn = st.phase === "playing" && g.stage === "discard" && g.turn === me;
-        if (app.sel && app.sel.i === i && myTurn && !app.pending) {
-          app.sel = null;
-          return send({ type: "discard", t });
-        }
-        app.sel = app.sel && app.sel.i === i ? null : { i, t };
-        return render2();
-      }
-      case "discard": {
-        if (!app.sel) return;
-        const t = app.sel.t;
-        app.sel = null;
-        return send({ type: "discard", t });
-      }
-      case "selfWin":
-        app.sel = null;
-        return send({ type: "selfWin" });
-      case "kong":
-        app.sel = null;
-        return send({ type: "kong", t: b.dataset.t });
-      case "claim":
-        return send({ type: "claim", claim: b.dataset.c, k: b.dataset.k != null ? +b.dataset.k : void 0 });
-      case "appearance":
-      case "rules":
-      case "scores":
-        app.modal = act;
-        return render2();
-      case "peek":
-        app.modal = "hideResult";
-        return render2();
-      case "showResult":
-        app.modal = null;
-        return render2();
-      case "close":
-        app.modal = null;
-        return render2();
-      case "theme":
-        prefs.theme = b.dataset.v;
-        stylePrefsChanged2();
-        return render2();
-      case "pref": {
-        const k = b.dataset.k;
-        let v = b.dataset.v;
-        if (k === "labels") v = v === "true";
-        prefs[k] = v;
-        stylePrefsChanged2();
-        return render2();
-      }
-    }
-  };
-  var applySize = applySize2, dotColor = dotColor2, glyph = glyph2, dotArt = dotArt2, stickArt = stickArt2, birdArt = birdArt2, whiteDragon = whiteDragon2, tradContent = tradContent2, easyContent = easyContent2, cornerLabel = cornerLabel2, faceDecor = faceDecor2, backArt = backArt2, tileSVG = tileSVG2, tileHTML = tileHTML2, toast = toast2, fmtMoney = fmtMoney2, markPresent = markPresent2, markGone = markGone2, checkAway = checkAway2, hostApply = hostApply2, hostChanged = hostChanged2, scheduleBots = scheduleBots2, publish = publish2, becomeHost = becomeHost2, stepDown = stepDown2, loadMqtt = loadMqtt2, relaySub = relaySub2, relayPub = relayPub2, relayClose = relayClose2, relayOnConnect = relayOnConnect2, viewFor = viewFor2, relayPresence = relayPresence2, relaySendTo = relaySendTo2, relayBroadcastNow = relayBroadcastNow2, relayBroadcast = relayBroadcast2, relayCheckTaken = relayCheckTaken2, relayHello = relayHello2, genCode = genCode2, cleanup = cleanup2, onRoomState = onRoomState2, subscribeRoom = subscribeRoom2, startLocal = startLocal2, readName = readName2, stylePrefsChanged = stylePrefsChanged2, render = render2, homeHTML = homeHTML2, payoutRows = payoutRows2, lobbyHTML = lobbyHTML2, relSeats = relSeats2, seatTag = seatTag2, oppHTML = oppHTML2, boardHTML = boardHTML2, tableHTML = tableHTML2, watchHTML = watchHTML2, actionBarHTML = actionBarHTML2, mineHTML = mineHTML2, waitRows = waitRows2, meterHTML = meterHTML2, renderModal = renderModal2, resultHTML = resultHTML2, gameOverHTML = gameOverHTML2, scoresHTML = scoresHTML2, appearanceHTML = appearanceHTML2, rulesHTML = rulesHTML2, showErr = showErr2, onClick = onClick2;
+(function() {
+  "use strict";
   const $ = (s) => document.querySelector(s);
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const store = {
@@ -2207,6 +1318,9 @@ if (typeof module !== "undefined") module.exports = MJ;
   }
   if (!THEMES[prefs.theme]) prefs.theme = "classic";
   const savePrefs = () => store.set("mj_prefs", prefs);
+  function applySize() {
+    document.documentElement.style.setProperty("--tf", SIZES[prefs.size] ? SIZES[prefs.size][1] : 1);
+  }
   const CJK = "'Noto Serif TC','Songti TC',serif";
   const NUMS = "一二三四五六七八九";
   const DOTS = {
@@ -2232,9 +1346,192 @@ if (typeof module !== "undefined") module.exports = MJ;
     9: [12, [[10, 9], [20, 9], [30, 9], [10, 26], [20, 26], [30, 26], [10, 43], [20, 43], [30, 43]]]
   };
   const RED_STICK = { 5: [2], 7: [0], 9: [1, 4, 7] };
+  function dotColor(T, n, i) {
+    if (n === 1) return T.red;
+    if (n === 2) return [T.green, T.blue][i];
+    if (n === 3) return [T.blue, T.red, T.green][i];
+    if (n === 4) return [T.blue, T.green, T.green, T.blue][i];
+    if (n === 5) return i === 2 ? T.red : [T.blue, T.green, 0, T.green, T.blue][i];
+    if (n === 6) return i < 2 ? T.green : T.red;
+    if (n === 7) return i < 3 ? T.green : T.red;
+    if (n === 8) return T.blue;
+    return [T.blue, T.red, T.green][Math.floor(i / 3)];
+  }
   const f1 = (v) => +v.toFixed(2);
+  function glyph(T, x, y, size, fill, s) {
+    const f = 'font-family="'.concat(T.font, '" font-weight="').concat(T.weight, '" text-anchor="middle"');
+    const halo = T.art === "neon" ? '<text x="'.concat(x, '" y="').concat(y, '" font-size="').concat(size, '" ').concat(f, ' fill="none" stroke="').concat(fill, '" stroke-width="3" opacity=".28">').concat(s, "</text>") : "";
+    const engrave = T.art === "engraved" ? ' stroke="'.concat(fill, '" stroke-width=".35"') : "";
+    return halo + '<text x="'.concat(x, '" y="').concat(y, '" font-size="').concat(size, '" ').concat(f, ' fill="').concat(fill, '"').concat(engrave, ">").concat(s, "</text>");
+  }
+  function dotArt(T, x, y, r, c, n, i) {
+    switch (T.art) {
+      case "brush": {
+        const C = 2 * Math.PI * r * 0.72, rot = (i * 67 + n * 23) % 360;
+        return '<circle cx="'.concat(x, '" cy="').concat(y, '" r="').concat(f1(r * 0.72), '" fill="none" stroke="').concat(c, '" stroke-width="').concat(f1(r * 0.5), '" stroke-linecap="round" stroke-dasharray="').concat(f1(C * 0.84), " ").concat(f1(C * 0.16), '" transform="rotate(').concat(rot, " ").concat(x, " ").concat(y, ')"/><circle cx="').concat(f1(x + r * 0.06), '" cy="').concat(f1(y - r * 0.05), '" r="').concat(f1(r * 0.2), '" fill="').concat(c, '"/>');
+      }
+      case "engraved":
+        return '<circle cx="'.concat(x, '" cy="').concat(y, '" r="').concat(f1(r * 0.92), '" fill="none" stroke="').concat(T.ink, '" stroke-width=".9"/><circle cx="').concat(x, '" cy="').concat(y, '" r="').concat(f1(r * 0.6), '" fill="none" stroke="').concat(c, '" stroke-width="1.2"/><circle cx="').concat(x, '" cy="').concat(y, '" r="').concat(f1(r * 0.22), '" fill="').concat(T.ink, '"/>') + (n === 1 ? '<circle cx="'.concat(x, '" cy="').concat(y, '" r="').concat(f1(r * 0.78), '" fill="none" stroke="').concat(T.ink, '" stroke-width=".5" stroke-dasharray="1.2 1.2"/>') : "");
+      case "blossom": {
+        let p = "";
+        for (let k = 0; k < 5; k++) {
+          const a = -Math.PI / 2 + k * 2 * Math.PI / 5;
+          p += '<circle cx="'.concat(f1(x + Math.cos(a) * r * 0.52), '" cy="').concat(f1(y + Math.sin(a) * r * 0.52), '" r="').concat(f1(r * 0.5), '" fill="').concat(c, '" opacity=".9"/>');
+        }
+        return p + '<circle cx="'.concat(x, '" cy="').concat(y, '" r="').concat(f1(r * 0.3), '" fill="#ffd24d"/>');
+      }
+      case "neon":
+        return '<circle cx="'.concat(x, '" cy="').concat(y, '" r="').concat(f1(r * 0.78), '" fill="none" stroke="').concat(c, '" stroke-width="').concat(f1(Math.max(2.4, r * 0.55)), '" opacity=".22"/><circle cx="').concat(x, '" cy="').concat(y, '" r="').concat(f1(r * 0.78), '" fill="none" stroke="').concat(c, '" stroke-width="1.3"/><circle cx="').concat(x, '" cy="').concat(y, '" r="').concat(f1(r * 0.2), '" fill="').concat(c, '"/>');
+      default:
+        return '<circle cx="'.concat(x, '" cy="').concat(y, '" r="').concat(r, '" fill="').concat(c, '"/><circle cx="').concat(x, '" cy="').concat(y, '" r="').concat(f1(r * 0.55), '" fill="').concat(T.face, '"/><circle cx="').concat(x, '" cy="').concat(y, '" r="').concat(f1(r * 0.25), '" fill="').concat(c, '"/>') + (n === 1 ? '<circle cx="'.concat(x, '" cy="').concat(y, '" r="').concat(f1(r * 0.8), '" fill="none" stroke="').concat(T.green, '" stroke-width="1.4"/>') : "");
+    }
+  }
+  function stickArt(T, x, y, h, c) {
+    const y1 = f1(y - h / 2), y2 = f1(y + h / 2);
+    switch (T.art) {
+      case "brush":
+        return '<path d="M'.concat(x, " ").concat(y1, " Q").concat(x + 3.4, " ").concat(y, " ").concat(x, " ").concat(y2, " Q").concat(x - 3.4, " ").concat(y, " ").concat(x, " ").concat(y1, 'Z" fill="').concat(c, '"/><path d="M').concat(x - 2.2, " ").concat(y, " L").concat(x + 2.2, " ").concat(f1(y - 0.8), '" stroke="').concat(T.face, '" stroke-width=".9"/>');
+      case "engraved":
+        return '<rect x="'.concat(f1(x - 2.3), '" y="').concat(y1, '" width="4.6" height="').concat(h, '" rx="1" fill="none" stroke="').concat(c, '" stroke-width="1"/><line x1="').concat(x, '" y1="').concat(f1(y1 + 1.5), '" x2="').concat(x, '" y2="').concat(f1(y2 - 1.5), '" stroke="').concat(T.ink, '" stroke-width=".5"/><line x1="').concat(f1(x - 2.3), '" y1="').concat(y, '" x2="').concat(f1(x + 2.3), '" y2="').concat(y, '" stroke="').concat(T.ink, '" stroke-width=".8"/>');
+      case "blossom":
+        return '<rect x="'.concat(f1(x - 2.8), '" y="').concat(y1, '" width="5.6" height="').concat(h, '" rx="2.8" fill="').concat(c, '"/><rect x="').concat(f1(x - 1.4), '" y="').concat(f1(y1 + 1.5), '" width="1.2" height="').concat(f1(h * 0.45), '" rx=".6" fill="#fff" opacity=".7"/>');
+      case "neon":
+        return '<line x1="'.concat(x, '" y1="').concat(y1, '" x2="').concat(x, '" y2="').concat(y2, '" stroke="').concat(c, '" stroke-width="4" stroke-linecap="round" opacity=".22"/><line x1="').concat(x, '" y1="').concat(y1, '" x2="').concat(x, '" y2="').concat(y2, '" stroke="').concat(c, '" stroke-width="1.4" stroke-linecap="round"/><circle cx="').concat(x, '" cy="').concat(y, '" r="1.1" fill="').concat(c, '"/>');
+      default:
+        return '<rect x="'.concat(f1(x - 2.4), '" y="').concat(y1, '" width="4.8" height="').concat(h, '" rx="2.4" fill="').concat(c, '"/><rect x="').concat(f1(x - 2.8), '" y="').concat(f1(y - 0.8), '" width="5.6" height="1.6" rx=".8" fill="').concat(c, '" opacity=".7"/><line x1="').concat(x, '" y1="').concat(f1(y1 + 2), '" x2="').concat(x, '" y2="').concat(f1(y2 - 2), '" stroke="').concat(T.face, '" stroke-width=".8" opacity=".6"/>');
+    }
+  }
+  function birdArt(T) {
+    const g = T.green, r = T.red;
+    switch (T.art) {
+      case "engraved":
+      case "neon": {
+        const w = T.art === "neon" ? 1.4 : 1, glow = T.art === "neon" ? '<g opacity=".25" stroke-width="4">' : "";
+        const body = (s) => '<path d="M20 40 L10 50 M20 40 L30 50 M20 40 L20 50" stroke="'.concat(r, '" fill="none" stroke-width="').concat(s, '"/><ellipse cx="20" cy="30" rx="8" ry="11" fill="none" stroke="').concat(g, '" stroke-width="').concat(s, '"/><circle cx="20" cy="15" r="5.5" fill="none" stroke="').concat(g, '" stroke-width="').concat(s, '"/><path d="M25 15 L29 16 L25 17" fill="none" stroke="').concat(r, '" stroke-width="').concat(s, '"/>');
+        return (glow ? '<g opacity=".25">'.concat(body(4), "</g>") : "") + body(w) + '<circle cx="18.5" cy="14" r="1" fill="'.concat(T.ink, '"/>');
+      }
+      case "blossom":
+        return '<ellipse cx="20" cy="31" rx="11" ry="12" fill="'.concat(T.green, '"/><circle cx="20" cy="17" r="7" fill="').concat(T.green, '"/><path d="M26 17 L31 18.5 L26 20Z" fill="#ffb02e"/><circle cx="22" cy="16" r="1.4" fill="').concat(T.ink, '"/><circle cx="16" cy="20" r="1.8" fill="').concat(T.red, '" opacity=".6"/><path d="M12 31 Q20 38 28 31" stroke="#fff" stroke-width="1.4" fill="none"/><circle cx="20" cy="5" r="2.2" fill="').concat(T.red, '"/>');
+      case "brush":
+        return '<path d="M20 40 Q12 46 8 51 Q16 47 20 44 Q24 47 32 51 Q28 46 20 40Z" fill="'.concat(r, '"/><path d="M20 19 Q30 24 28 34 Q26 42 20 42 Q13 41 12 32 Q11 23 20 19Z" fill="').concat(g, '"/><circle cx="21" cy="15" r="5" fill="').concat(g, '"/><path d="M25 14 L30 15.5 L25 17Z" fill="').concat(r, '"/><circle cx="20" cy="14" r="1.1" fill="').concat(T.face, '"/>');
+      default:
+        return '<path d="M20 40 L9 50 L14 40 Z M20 40 L31 50 L26 40 Z" fill="'.concat(r, '"/><ellipse cx="20" cy="30" rx="8" ry="11" fill="').concat(g, '"/><circle cx="20" cy="15" r="5.5" fill="').concat(g, '"/><path d="M20 13 L27 15 L20 17Z" fill="').concat(r, '"/><circle cx="18.5" cy="14" r="1.2" fill="').concat(T.face, '"/><path d="M14 27 Q20 35 26 27" stroke="').concat(T.face, '" stroke-width="1.3" fill="none"/>');
+    }
+  }
+  function whiteDragon(T) {
+    const c = T.blue;
+    switch (T.art) {
+      case "brush":
+        return '<rect x="8" y="9" width="24" height="34" rx="3" fill="none" stroke="'.concat(c, '" stroke-width="3.2" stroke-dasharray="70 6 30 4" stroke-linecap="round"/>');
+      case "engraved":
+        return '<rect x="8" y="9" width="24" height="34" fill="none" stroke="'.concat(T.ink, '" stroke-width="1.2"/><rect x="11" y="12" width="18" height="28" fill="none" stroke="').concat(c, '" stroke-width="1.6"/><rect x="14" y="15" width="12" height="22" fill="none" stroke="').concat(T.ink, '" stroke-width=".6"/>');
+      case "blossom":
+        return '<rect x="8" y="9" width="24" height="34" rx="8" fill="none" stroke="'.concat(c, '" stroke-width="3"/><circle cx="20" cy="26" r="3" fill="').concat(T.red, '" opacity=".5"/>');
+      case "neon":
+        return '<rect x="9" y="10" width="22" height="32" rx="3" fill="none" stroke="'.concat(c, '" stroke-width="5" opacity=".22"/><rect x="9" y="10" width="22" height="32" rx="3" fill="none" stroke="').concat(c, '" stroke-width="1.5"/>');
+      default:
+        return '<rect x="8" y="9" width="24" height="34" rx="2" fill="none" stroke="'.concat(c, '" stroke-width="2.6"/><rect x="12" y="13" width="16" height="26" rx="1" fill="none" stroke="').concat(c, '" stroke-width="1"/>');
+    }
+  }
+  function tradContent(t, T) {
+    const s = t[0], n = +t.slice(1);
+    if (s === "m") return glyph(T, 20, 22, 17, T.ink, NUMS[n - 1]) + glyph(T, 20, 46, 19, T.red, "萬");
+    if (s === "p") return DOTS[n].map(([x, y], i) => dotArt(T, x, y, DOTR[n], dotColor(T, n, i), n, i)).join("");
+    if (s === "s") {
+      if (n === 1) return birdArt(T);
+      const [h, pos] = STICKS[n];
+      return pos.map(([x, y], i) => stickArt(T, x, y, h, (RED_STICK[n] || []).includes(i) ? T.red : T.green)).join("");
+    }
+    if (s === "w") return glyph(T, 20, 36, 27, T.ink, "東南西北"[n - 1]);
+    if (s === "d") {
+      if (n === 1) return glyph(T, 20, 37, 29, T.red, "中");
+      if (n === 2) return glyph(T, 20, 37, 29, T.green, "發");
+      return whiteDragon(T);
+    }
+    const col = s === "f" ? T.red : T.blue;
+    return glyph(T, 20, 36, 21, col, (s === "f" ? "梅蘭菊竹" : "春夏秋冬")[n - 1]);
+  }
+  function easyContent(t, T) {
+    const s = t[0], n = +t.slice(1);
+    const txt = (x, y, size, fill, v) => '<text x="'.concat(x, '" y="').concat(y, '" font-size="').concat(size, '" fill="').concat(fill, '" text-anchor="middle" font-family="Lexend,system-ui,sans-serif" font-weight="800">').concat(v, "</text>");
+    if ("mps".includes(s)) {
+      const col2 = { m: T.red, p: T.blue, s: T.green }[s];
+      return txt(20, 31, 28, col2, n) + txt(20, 46, 9, T.ink, { m: "CRAK", p: "DOT", s: "BAM" }[s]);
+    }
+    if (s === "w") return txt(20, 31, 28, T.ink, "ESWN"[n - 1]) + txt(20, 46, 8.5, T.ink, ["EAST", "SOUTH", "WEST", "NORTH"][n - 1]);
+    if (s === "d") {
+      const col2 = [T.red, T.green, T.blue][n - 1];
+      const box = n === 3 ? '<rect x="11" y="8" width="18" height="22" rx="3" fill="none" stroke="'.concat(col2, '" stroke-width="2.6"/>') : '<rect x="11" y="8" width="18" height="22" rx="3" fill="'.concat(col2, '"/>');
+      return box + txt(20, 45, 8.5, col2, ["RED", "GREEN", "WHITE"][n - 1]);
+    }
+    const col = s === "f" ? T.red : T.blue;
+    return txt(20, 31, 26, col, n) + txt(20, 46, 8, col, s === "f" ? "FLOWER" : "SEASON");
+  }
+  function cornerLabel(t) {
+    const s = t[0], n = +t.slice(1);
+    if ("mps".includes(s)) return String(n);
+    if (s === "w") return "ESWN"[n - 1];
+    if (s === "d") return ["R", "G", "Wh"][n - 1];
+    return "";
+  }
+  function faceDecor(T) {
+    switch (T.art) {
+      case "engraved":
+        return '<rect x="2.6" y="2.6" width="34.8" height="46.8" rx="1.5" fill="none" stroke="'.concat(T.ink, '" stroke-width=".5" opacity=".45"/>');
+      case "neon":
+        return '<rect x="1.5" y="1.5" width="37" height="49" rx="'.concat(T.rx - 1, '" fill="none" stroke="').concat(T.blue, '" stroke-width=".6" opacity=".35"/>');
+      case "blossom":
+        return '<circle cx="35" cy="47" r="2.2" fill="'.concat(T.red, '" opacity=".18"/><circle cx="31.5" cy="48.5" r="1.4" fill="').concat(T.red, '" opacity=".14"/>');
+      case "brush":
+        return '<path d="M3 49 Q20 46.5 37 49" stroke="'.concat(T.green, '" stroke-width=".7" fill="none" opacity=".35"/>');
+      default:
+        return "";
+    }
+  }
+  function backArt(T) {
+    const base = '<rect x=".5" y="2.5" width="39" height="53" rx="'.concat(T.rx, '" fill="').concat(T.edge, '" opacity=".85"/><rect x=".5" y=".5" width="39" height="51" rx="').concat(T.rx, '" fill="').concat(T.back, '"/>');
+    switch (T.art) {
+      case "engraved":
+        return base + '<path d="M6 10 Q20 7 34 11 M6 20 Q20 17 34 21 M6 30 Q20 28 34 31 M6 40 Q20 38 34 41" stroke="'.concat(T.back2, '" stroke-width="1.6" fill="none"/>');
+      case "blossom":
+        return base + '<rect x="5" y="5" width="30" height="42" rx="7" fill="'.concat(T.back2, '"/><circle cx="20" cy="26" r="5" fill="#fff" opacity=".55"/>');
+      case "neon":
+        return base + '<rect x="5" y="5" width="30" height="42" rx="3" fill="none" stroke="'.concat(T.back2, '" stroke-width="1.4"/>');
+      case "brush":
+        return base + '<rect x="5" y="5" width="30" height="42" rx="5" fill="'.concat(T.back2, '"/><path d="M10 40 Q20 12 30 40" stroke="').concat(T.back, '" stroke-width="2" fill="none" opacity=".6"/>');
+      default:
+        return base + '<rect x="5" y="5" width="30" height="42" rx="3" fill="'.concat(T.back2, '"/>');
+    }
+  }
   const svgCache = /* @__PURE__ */ new Map();
-  const meldHTML = (m, cls) => '<span class="meld">'.concat(m.tiles.map((t, i) => tileHTML2(m.concealed && (i === 0 || i === 3) ? null : t, cls)).join(""), "</span>");
+  function tileSVG(t, back) {
+    const T = THEMES[prefs.theme] || THEMES.classic;
+    const key = prefs.theme + prefs.face + prefs.labels + (back ? "BACK" : t);
+    if (svgCache.has(key)) return svgCache.get(key);
+    let inner;
+    if (back) inner = backArt(T);
+    else {
+      const easy = prefs.face === "easy";
+      let content = easy ? easyContent(t, T) : tradContent(t, T);
+      const bonus = t[0] === "f" || t[0] === "x";
+      const lab = 'font-family="Lexend,sans-serif" font-weight="800"';
+      if (!easy && bonus) content += '<text x="7" y="11" font-size="9" fill="'.concat(T.ink, '" text-anchor="middle" ').concat(lab, ">").concat(t.slice(1), "</text>");
+      else if (!easy && prefs.labels && cornerLabel(t)) {
+        content = '<g transform="translate(6,9) scale(.74)">'.concat(content, '</g><text x="3.2" y="9.4" font-size="8.6" fill="').concat(T.ink, '" opacity=".85" ').concat(lab, ">").concat(cornerLabel(t), "</text>");
+      }
+      const grad = T.art === "neon" ? '<rect x=".5" y=".5" width="39" height="51" rx="'.concat(T.rx, '" fill="url(#mjneon)"/>') : "";
+      inner = '<rect x=".5" y="2.5" width="39" height="53" rx="'.concat(T.rx, '" fill="').concat(T.edge, '"/><rect x=".5" y=".5" width="39" height="51" rx="').concat(T.rx, '" fill="').concat(T.face, '" stroke="rgba(0,0,0,.2)"/>').concat(grad).concat(faceDecor(T)).concat(content);
+    }
+    const svg = '<svg viewBox="0 0 40 56" aria-hidden="true">'.concat(inner, "</svg>");
+    svgCache.set(key, svg);
+    return svg;
+  }
+  function tileHTML(t, cls, attrs) {
+    const label = t ? MJ.tileName(t) : "Hidden tile";
+    const tag = attrs && attrs.includes("data-act") ? "button" : "span";
+    return "<".concat(tag, ' class="tile ').concat(cls || "", '" ').concat(attrs || "", " ").concat(tag === "span" ? 'role="img"' : "", ' aria-label="').concat(esc(label), '" title="').concat(esc(label), '">').concat(tileSVG(t, !t), "</").concat(tag, ">");
+  }
+  const meldHTML = (m, cls) => '<span class="meld">'.concat(m.tiles.map((t, i) => tileHTML(m.concealed && (i === 0 || i === 3) ? null : t, cls)).join(""), "</span>");
   let pid = store.get("mj_pid", "");
   if (!pid) {
     pid = "p" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -2242,12 +1539,98 @@ if (typeof module !== "undefined") module.exports = MJ;
   }
   const app = { mode: null, code: null, st: null, db: null, dbReady: false, sel: null, modal: null, seq: 0, pending: 0, sentAt: 0, lastErrSeq: 0, unsub: [] };
   const host = { st: null, writing: false, dirty: false, botTimer: null, beat: null, lastWrite: 0 };
+  function toast(msg) {
+    const old = $(".toast");
+    if (old) old.remove();
+    const d = document.createElement("div");
+    d.className = "toast";
+    d.textContent = msg;
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 3800);
+  }
   const S = () => app.st;
   const mySeat = () => S() ? MJ.seatOf(S(), pid) : -1;
   const isHost = () => S() && S().hostId === pid;
+  function fmtMoney(v, sign) {
+    const cur = S() && S().settings.currency || "$";
+    const a = Math.abs(v).toFixed(2);
+    return (sign ? v > 0 ? "+" : v < 0 ? "−" : "" : v < 0 ? "−" : "") + cur + a;
+  }
   const moneyCls = (v) => v > 0 ? "pos" : v < 0 ? "neg" : "";
   const fmtPts = (p) => Number.isInteger(p) ? String(p) : p.toFixed(2).replace(/0$/, "");
   const AWAY_MS = window.MJ_AWAY_MS || 45e3;
+  function markPresent(p) {
+    if (!host.st || !p) return;
+    host.seen[p] = Date.now();
+    const s = MJ.seatOf(host.st, p);
+    if (s >= 0 && host.st.seats[s].auto && !host.st.seats[s].left && MJ.setAway(host.st, s, false)) {
+      host.st.v++;
+      hostChanged();
+    }
+  }
+  function markGone(p) {
+    if (!host.st) return;
+    const s = MJ.seatOf(host.st, p);
+    if (s >= 0 && p !== pid && (host.st.phase === "playing" || host.st.phase === "roundEnd") && MJ.setAway(host.st, s, true)) {
+      host.st.v++;
+      hostChanged();
+    }
+  }
+  function checkAway() {
+    const st = host.st;
+    if (!st || app.mode !== "online" || !(st.phase === "playing" || st.phase === "roundEnd")) return;
+    const now = Date.now();
+    st.seats.forEach((p, s) => {
+      if (!p || p.bot || p.auto || p.pid === pid) return;
+      if (!host.seen[p.pid]) {
+        host.seen[p.pid] = now;
+        return;
+      }
+      if (now - host.seen[p.pid] > AWAY_MS) markGone(p.pid);
+    });
+  }
+  function hostApply(fromPid, action, seq) {
+    const st = host.st;
+    if (fromPid !== pid) host.seen[fromPid] = Date.now();
+    const r = MJ.act(st, fromPid, action) || {};
+    st.acks[fromPid] = seq != null ? seq : (st.acks[fromPid] || 0) + 1;
+    if (r.error) st.errors[fromPid] = { msg: r.error, seq: st.acks[fromPid] };
+    st.v++;
+    if (fromPid === pid) {
+      app.seq = st.acks[pid];
+      if (r.error) toast(r.error);
+    }
+    hostChanged();
+    if (fromPid !== pid) markPresent(fromPid);
+    return r;
+  }
+  function hostChanged() {
+    app.st = host.st;
+    render();
+    publish();
+    scheduleBots();
+  }
+  function scheduleBots() {
+    if (host.botTimer || !host.st || !MJ.botAction(host.st)) return;
+    host.botTimer = setTimeout(() => {
+      host.botTimer = null;
+      if (!host.st) return;
+      try {
+        MJ.runBot(host.st);
+      } catch (e) {
+        console.error(e);
+      }
+      host.st.v++;
+      hostChanged();
+    }, BOT_DELAY);
+  }
+  function publish() {
+    if (app.mode !== "online" || !host.st) return;
+    if (NET === "relay") {
+      relayBroadcast();
+      store.set("mj_host_" + app.code, host.st);
+    } else queueWrite();
+  }
   async function queueWrite() {
     if (app.mode !== "online" || !host.st) return;
     if (host.writing) {
@@ -2263,9 +1646,9 @@ if (typeof module !== "undefined") module.exports = MJ;
         const cur = await app.db.doc("rooms/" + app.code).get();
         if (cur.exists && cur.data().hostId !== pid) {
           host.writing = false;
-          stepDown2();
+          stepDown();
           app.st = cur.data();
-          render2();
+          render();
           return;
         }
       }
@@ -2277,18 +1660,81 @@ if (typeof module !== "undefined") module.exports = MJ;
       await app.db.doc("rooms/" + app.code).set(JSON.parse(JSON.stringify(host.st)));
     } catch (e) {
       console.error(e);
-      toast2("Sync problem: " + (e && e.message ? e.message : "write failed"));
+      toast("Sync problem: " + (e && e.message ? e.message : "write failed"));
     }
     host.writing = false;
     if (host.dirty) queueWrite();
   }
+  function becomeHost(st) {
+    host.seen = {};
+    clearInterval(host.awayTimer);
+    host.awayTimer = setInterval(checkAway, 5e3);
+    host.st = JSON.parse(JSON.stringify(st));
+    host.st.hostId = pid;
+    host.st.hostBeat = Date.now();
+    app.st = host.st;
+    app.seq = Math.max(app.seq, host.st.acks[pid] || 0);
+    if (app.mode === "online" && NET === "db") {
+      const col = app.db.collection("rooms/" + app.code + "/intents");
+      const un = col.onSnapshot((qs) => {
+        if (!host.st) return;
+        const list = (qs.docs || []).map((d) => d.data()).filter((it) => it && it.pid && it.action);
+        list.sort((a, b) => (a.at || 0) - (b.at || 0));
+        for (const it of list) if ((host.st.acks[it.pid] || 0) < it.seq) hostApply(it.pid, it.action, it.seq);
+      }, (e) => console.error(e));
+      host.unsubIntents = typeof un === "function" ? un : null;
+      clearInterval(host.beat);
+      host.beat = setInterval(() => {
+        if (host.st) {
+          host.st.hostBeat = Date.now();
+          queueWrite();
+        }
+      }, 15e3);
+      const unp = app.db.collection("rooms/" + app.code + "/pings").onSnapshot((qs) => {
+        for (const d of qs.docs || []) {
+          const m = d.data();
+          if (m && m.pid && Date.now() - (m.at || 0) < AWAY_MS) markPresent(m.pid);
+        }
+      }, () => {
+      });
+      host.unsubPings = typeof unp === "function" ? unp : null;
+      queueWrite();
+    }
+    scheduleBots();
+  }
+  function stepDown() {
+    if (host.unsubIntents) host.unsubIntents();
+    if (host.unsubPings) {
+      try {
+        host.unsubPings();
+      } catch (e) {
+      }
+      host.unsubPings = null;
+    }
+    clearInterval(host.beat);
+    clearTimeout(host.botTimer);
+    clearInterval(host.awayTimer);
+    host.st = null;
+    host.botTimer = null;
+    host.unsubIntents = null;
+  }
   const BROKERS = window.MJ_BROKERS || ["wss://broker.hivemq.com:8884/mqtt", "wss://broker.emqx.io:8084/mqtt"];
   const R = { clients: [], subs: /* @__PURE__ */ new Set(), handlers: [], base: "", lastV: -1, helloTimer: null, bcastTimer: null };
   const dec = new TextDecoder();
+  function loadMqtt() {
+    if (window.mqtt) return Promise.resolve();
+    return new Promise((res, rej) => {
+      const s = document.createElement("script");
+      s.src = "mqtt.min.js";
+      s.onload = res;
+      s.onerror = () => rej(new Error("Could not load the connection library. Check your internet connection."));
+      document.head.appendChild(s);
+    });
+  }
   const relayUp = () => R.clients.some((c) => c.connected);
   async function relayConnect(code, will) {
-    await loadMqtt2();
-    relayClose2();
+    await loadMqtt();
+    relayClose();
     R.base = "mahjongnight/v1/" + code;
     R.clients = BROKERS.map((url) => {
       const c = mqtt.connect(url, {
@@ -2301,7 +1747,7 @@ if (typeof module !== "undefined") module.exports = MJ;
       });
       c.on("connect", () => {
         for (const t of R.subs) c.subscribe(t, { qos: 1 });
-        relayOnConnect2();
+        relayOnConnect();
       });
       c.on("message", (topic, payload) => {
         let m;
@@ -2315,7 +1761,7 @@ if (typeof module !== "undefined") module.exports = MJ;
       c.on("close", () => {
         if (!relayUp()) {
           app.relayOk = false;
-          render2();
+          render();
         }
       });
       c.on("error", (e) => console.warn(url, e && e.message));
@@ -2339,6 +1785,77 @@ if (typeof module !== "undefined") module.exports = MJ;
       }));
     });
   }
+  function relaySub(t) {
+    R.subs.add(t);
+    for (const c of R.clients) if (c.connected) c.subscribe(t, { qos: 1 });
+  }
+  function relayPub(t, obj, retain) {
+    const s = JSON.stringify(obj);
+    let sent = false;
+    for (const c of R.clients) if (c.connected) {
+      c.publish(t, s, { qos: 1, retain: !!retain });
+      sent = true;
+    }
+    return sent;
+  }
+  function relayClose() {
+    clearInterval(R.helloTimer);
+    clearTimeout(R.bcastTimer);
+    for (const c of R.clients) {
+      try {
+        c.end(true);
+      } catch (e) {
+      }
+    }
+    R.clients = [];
+    R.handlers = [];
+    R.subs = /* @__PURE__ */ new Set();
+    R.lastV = -1;
+  }
+  function relayOnConnect() {
+    app.relayOk = true;
+    if (host.st && app.mode === "online") {
+      relayPresence();
+      relayBroadcastNow();
+    } else if (app.mode === "online") relayHello();
+    render();
+  }
+  function viewFor(st, viewer) {
+    const v = JSON.parse(JSON.stringify(st));
+    const g = v.game;
+    if (g && v.phase === "playing") {
+      const seat = MJ.seatOf(v, viewer);
+      for (let s = 0; s < 4; s++) if (s !== seat) g.hands[s] = g.hands[s].map(() => "?");
+      g.wall = g.wall.map(() => "?");
+      if (g.turn !== seat) g.drawn = null;
+      if (g.claim) {
+        const mine = g.claim.opts[seat];
+        g.claim.opts = mine ? { [seat]: mine } : {};
+        g.claim.resp = seat >= 0 && g.claim.resp[seat] ? { [seat]: g.claim.resp[seat] } : {};
+      }
+    } else if (g) {
+      g.wall = g.wall.map(() => "?");
+    }
+    for (const k of Object.keys(v.errors || {})) if (k !== viewer) delete v.errors[k];
+    return v;
+  }
+  function relayPresence(online = true) {
+    relayPub(R.base + "/host", { online, hostId: pid, at: Date.now() }, true);
+  }
+  function relaySendTo(p) {
+    if (host.st) relayPub(R.base + "/out/" + p, { type: "state", st: viewFor(host.st, p) });
+  }
+  function relayBroadcastNow() {
+    if (!host.st) return;
+    const ids = new Set(host.known || []);
+    for (const s of host.st.seats) if (s && !s.bot) ids.add(s.pid);
+    ids.delete(pid);
+    for (const p of ids) relaySendTo(p);
+  }
+  function relayBroadcast() {
+    clearTimeout(R.bcastTimer);
+    R.bcastTimer = setTimeout(relayBroadcastNow, 60);
+  }
   async function relayHost(code) {
     await relayConnect(code, { online: false, hostId: pid, at: Date.now() });
     host.known = /* @__PURE__ */ new Set();
@@ -2346,15 +1863,28 @@ if (typeof module !== "undefined") module.exports = MJ;
       if (topic !== R.base + "/in" || !host.st || !m || typeof m.pid !== "string") return;
       const p = m.pid.slice(0, 40);
       host.known.add(p);
-      if (m.type === "bye") return markGone2(p);
-      if (m.type === "ping") return markPresent2(p);
-      if (m.type === "intent" && m.action && (host.st.acks[p] || 0) < m.seq) hostApply2(p, m.action, m.seq);
+      if (m.type === "bye") return markGone(p);
+      if (m.type === "ping") return markPresent(p);
+      if (m.type === "intent" && m.action && (host.st.acks[p] || 0) < m.seq) hostApply(p, m.action, m.seq);
       else {
-        relaySendTo2(p);
-        markPresent2(p);
+        relaySendTo(p);
+        markPresent(p);
       }
     });
-    relaySub2(R.base + "/in");
+    relaySub(R.base + "/in");
+  }
+  function relayCheckTaken(code) {
+    return new Promise((res) => {
+      let found = null;
+      R.handlers.push((topic, m) => {
+        if (topic === R.base + "/host" && m && m.online && m.hostId !== pid) found = m;
+      });
+      relaySub(R.base + "/host");
+      setTimeout(() => res(!!found), 1800);
+    });
+  }
+  function relayHello() {
+    relayPub(R.base + "/in", { type: "hello", pid });
   }
   async function relayJoin(code) {
     await relayConnect(code, null);
@@ -2364,7 +1894,7 @@ if (typeof module !== "undefined") module.exports = MJ;
         if (!settled) {
           settled = true;
           clearInterval(R.helloTimer);
-          relayClose2();
+          relayClose();
           rej(new Error(msg));
         }
       };
@@ -2373,7 +1903,7 @@ if (typeof module !== "undefined") module.exports = MJ;
           if (typeof m.st.v === "number" && m.st.v < R.lastV) return;
           R.lastV = m.st.v || 0;
           app.hostOnline = true;
-          onRoomState2(m.st);
+          onRoomState(m.st);
           if (!settled) {
             settled = true;
             clearInterval(R.helloTimer);
@@ -2381,25 +1911,25 @@ if (typeof module !== "undefined") module.exports = MJ;
           }
         } else if (topic === R.base + "/host" && m) {
           app.hostOnline = !!m.online;
-          if (m.online && settled) relayHello2();
-          render2();
+          if (m.online && settled) relayHello();
+          render();
         }
       });
-      relaySub2(R.base + "/out/" + pid);
-      relaySub2(R.base + "/host");
-      relayHello2();
-      R.helloTimer = setInterval(relayHello2, 2500);
+      relaySub(R.base + "/out/" + pid);
+      relaySub(R.base + "/host");
+      relayHello();
+      R.helloTimer = setInterval(relayHello, 2500);
       setTimeout(() => fail(app.hostOnline === false ? "Room " + code + "'s host isn't connected right now. Ask them to open the game and keep it on screen, then try again." : "No room " + code + " found. Check the code, and make sure the host has the game open on screen."), 15e3);
     });
   }
   setInterval(() => {
     if (app.mode !== "online" || host.st || !app.code) return;
-    if (NET === "relay") relayPub2(R.base + "/in", { type: "ping", pid });
+    if (NET === "relay") relayPub(R.base + "/in", { type: "ping", pid });
     else if (app.db) app.db.doc("rooms/" + app.code + "/pings/" + pid).set({ pid, at: Date.now() }).catch(() => {
     });
   }, 15e3);
   window.addEventListener("pagehide", () => {
-    if (app.mode === "online" && !host.st && NET === "relay") relayPub2(R.base + "/in", { type: "bye", pid });
+    if (app.mode === "online" && !host.st && NET === "relay") relayPub(R.base + "/in", { type: "bye", pid });
   });
   let wakeLock = null;
   async function keepAwake() {
@@ -2423,13 +1953,13 @@ if (typeof module !== "undefined") module.exports = MJ;
       }
     }
     if (host.st) {
-      relayPresence2();
-      relayBroadcastNow2();
-    } else relayHello2();
+      relayPresence();
+      relayBroadcastNow();
+    } else relayHello();
   });
   async function send(action) {
     if (host.st) {
-      hostApply2(pid, action);
+      hostApply(pid, action);
       return;
     }
     if (app.mode !== "online") return;
@@ -2438,24 +1968,24 @@ if (typeof module !== "undefined") module.exports = MJ;
     app.seq = seq;
     app.pending = seq;
     app.sentAt = Date.now();
-    render2();
+    render();
     try {
       if (NET === "relay") {
-        if (!relayPub2(R.base + "/in", { type: "intent", pid, seq, action })) throw new Error("offline");
+        if (!relayPub(R.base + "/in", { type: "intent", pid, seq, action })) throw new Error("offline");
       } else {
         await app.db.doc("rooms/" + app.code + "/intents/" + pid).set({ pid, seq, action, at: Date.now() });
       }
     } catch (e) {
       app.pending = 0;
-      render2();
-      toast2(NET === "relay" ? "Not connected to the host right now — try again in a moment." : "Couldn't send your move. You may need edit access to this page — ask the person who shared it.");
+      render();
+      toast(NET === "relay" ? "Not connected to the host right now — try again in a moment." : "Couldn't send your move. You may need edit access to this page — ask the person who shared it.");
       return;
     }
     setTimeout(() => {
       if (app.pending === seq) {
         app.pending = 0;
-        render2();
-        toast2("The host's browser didn't respond yet." + (NET === "db" ? " If they closed the page, use Take over hosting." : " Ask them to keep the game open on screen."));
+        render();
+        toast("The host's browser didn't respond yet." + (NET === "db" ? " If they closed the page, use Take over hosting." : " Ask them to keep the game open on screen."));
       }
     }, 12e3);
   }
@@ -2469,58 +1999,130 @@ if (typeof module !== "undefined") module.exports = MJ;
       return null;
     }
   }
+  function genCode() {
+    const A = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+    let s = "";
+    for (let i = 0; i < 4; i++) s += A[Math.floor(Math.random() * A.length)];
+    return s;
+  }
+  function cleanup() {
+    for (const u of app.unsub) try {
+      u();
+    } catch (e) {
+    }
+    app.unsub = [];
+    if (NET === "relay" && host.st && app.mode === "online") relayPresence(false);
+    stepDown();
+    if (NET === "relay") {
+      setTimeout(relayClose, 300);
+      if (wakeLock) {
+        try {
+          wakeLock.release();
+        } catch (e) {
+        }
+        wakeLock = null;
+      }
+    }
+    app.mode = null;
+    app.code = null;
+    app.st = null;
+    app.sel = null;
+    app.pending = 0;
+    app.modal = null;
+    app.connected = false;
+  }
+  function onRoomState(st) {
+    app.st = st;
+    if (app.pending && (st.acks[pid] || 0) >= app.pending) {
+      const er = st.errors && st.errors[pid];
+      if (er && er.seq === app.pending && er.seq !== app.lastErrSeq) {
+        app.lastErrSeq = er.seq;
+        toast(er.msg);
+      }
+      app.pending = 0;
+    }
+    render();
+  }
+  function subscribeRoom(code) {
+    const un = app.db.doc("rooms/" + code).onSnapshot((snap) => {
+      if (!snap.exists) {
+        if (!host.st) {
+          toast("That room no longer exists.");
+          cleanup();
+          render();
+        }
+        return;
+      }
+      const st = snap.data();
+      if (host.st) {
+        if (st.hostId !== pid) {
+          stepDown();
+        } else return;
+      }
+      if (st.hostId === pid) {
+        becomeHost(st);
+        render();
+        return;
+      }
+      onRoomState(st);
+    }, (e) => {
+      console.error(e);
+      toast("Lost connection to the room.");
+    });
+    if (typeof un === "function") app.unsub.push(un);
+  }
   const onlineReady = () => NET === "relay" || !!app.db;
   async function createRoom() {
-    const name = readName2();
+    const name = readName();
     if (!name) return;
-    if (!onlineReady()) return toast2("Online rooms need you signed in to Claude. Try practice mode.");
+    if (!onlineReady()) return toast("Online rooms need you signed in to Claude. Try practice mode.");
     app.busy = "Creating room…";
-    render2();
+    render();
     try {
       if (NET === "relay") {
         let code, ok = false;
         for (let tries = 0; tries < 4 && !ok; tries++) {
-          code = genCode2();
+          code = genCode();
           await relayHost(code);
-          ok = !await relayCheckTaken2(code);
+          ok = !await relayCheckTaken(code);
         }
         if (!ok) throw new Error("No free room code — try again.");
         app.mode = "online";
         app.code = code;
-        becomeHost2(MJ.newRoom(code, pid, name));
-        relayPresence2();
+        becomeHost(MJ.newRoom(code, pid, name));
+        relayPresence();
         keepAwake();
       } else {
         let code, tries = 0;
         do {
-          code = genCode2();
+          code = genCode();
           tries++;
         } while ((await app.db.doc("rooms/" + code).get()).exists && tries < 6);
         const st = MJ.newRoom(code, pid, name);
         await app.db.doc("rooms/" + code).set(st);
         app.mode = "online";
         app.code = code;
-        becomeHost2(st);
-        subscribeRoom2(code);
+        becomeHost(st);
+        subscribeRoom(code);
       }
       prefs.lastRoom = app.code;
       savePrefs();
     } catch (e) {
       console.error(e);
-      cleanup2();
-      toast2(NET === "relay" ? "Couldn't create the room: " + (e.message || "connection failed") : "Couldn't create the room — you may not have edit access to this page.");
+      cleanup();
+      toast(NET === "relay" ? "Couldn't create the room: " + (e.message || "connection failed") : "Couldn't create the room — you may not have edit access to this page.");
     }
     app.busy = "";
-    render2();
+    render();
   }
   async function joinRoom(code) {
-    const name = readName2();
+    const name = readName();
     if (!name) return;
     code = String(code || "").toUpperCase().replace(/[^A-Z]/g, "");
-    if (code.length !== 4) return toast2("Room codes are 4 letters.");
-    if (!onlineReady()) return toast2("Online rooms need you signed in to Claude.");
+    if (code.length !== 4) return toast("Room codes are 4 letters.");
+    if (!onlineReady()) return toast("Online rooms need you signed in to Claude.");
     app.busy = "Joining " + code + "…";
-    render2();
+    render();
     try {
       if (NET === "relay") {
         const saved = store.get("mj_host_" + code, null);
@@ -2528,15 +2130,15 @@ if (typeof module !== "undefined") module.exports = MJ;
           await relayHost(code);
           app.mode = "online";
           app.code = code;
-          becomeHost2(saved);
-          relayPresence2();
-          hostChanged2();
+          becomeHost(saved);
+          relayPresence();
+          hostChanged();
           keepAwake();
-          if (MJ.seatOf(host.st, pid) >= 0) hostApply2(pid, { type: "join", name });
+          if (MJ.seatOf(host.st, pid) >= 0) hostApply(pid, { type: "join", name });
           prefs.lastRoom = code;
           savePrefs();
           app.busy = "";
-          render2();
+          render();
           return;
         }
         app.mode = "online";
@@ -2552,8 +2154,8 @@ if (typeof module !== "undefined") module.exports = MJ;
         app.mode = "online";
         app.code = code;
         app.seq = st.acks[pid] || 0;
-        subscribeRoom2(code);
-        if (st.hostId === pid) becomeHost2(st);
+        subscribeRoom(code);
+        if (st.hostId === pid) becomeHost(st);
         else app.st = st;
         const seat = MJ.seatOf(st, pid);
         if (seat < 0 || st.seats[seat].name !== name) send({ type: "join", name });
@@ -2562,14 +2164,45 @@ if (typeof module !== "undefined") module.exports = MJ;
       savePrefs();
     } catch (e) {
       console.error(e);
-      cleanup2();
-      toast2(e.message || "Couldn't open that room.");
+      cleanup();
+      toast(e.message || "Couldn't open that room.");
     }
     app.busy = "";
-    render2();
+    render();
+  }
+  function startLocal() {
+    const name = readName();
+    if (!name) return;
+    cleanup();
+    app.mode = "local";
+    app.code = "PRACTICE";
+    const st = MJ.newRoom("PRACTICE", pid, name);
+    host.st = st;
+    app.st = st;
+    render();
+  }
+  function readName() {
+    const el = $("#nm");
+    const name = (el ? el.value : prefs.name).trim().slice(0, 18);
+    if (!name) {
+      toast("Enter your name first.");
+      if (el) el.focus();
+      return "";
+    }
+    const changed = prefs.name !== name;
+    prefs.name = name;
+    savePrefs();
+    if (changed) prefsSync();
+    return name;
   }
   const STYLE_KEYS = ["theme", "face", "labels", "size"];
   let prefsPushTimer = null;
+  function stylePrefsChanged() {
+    prefs.styleAt = Date.now();
+    savePrefs();
+    clearTimeout(prefsPushTimer);
+    prefsPushTimer = setTimeout(prefsSync, 1200);
+  }
   async function prefsTopic() {
     if (!prefs.name || !(window.crypto && crypto.subtle)) return null;
     const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("mahjongnight|" + prefs.name.trim().toLowerCase()));
@@ -2581,7 +2214,7 @@ if (typeof module !== "undefined") module.exports = MJ;
     try {
       topic = await prefsTopic();
       if (!topic) return;
-      await loadMqtt2();
+      await loadMqtt();
     } catch (e) {
       return;
     }
@@ -2604,7 +2237,7 @@ if (typeof module !== "undefined") module.exports = MJ;
           if (!SIZES[prefs.size]) prefs.size = "l";
           prefs.styleAt = m.styleAt;
           savePrefs();
-          render2();
+          render();
         }
       });
       c.on("error", () => {
@@ -2624,8 +2257,294 @@ if (typeof module !== "undefined") module.exports = MJ;
       }), 1500);
     }, 3e3);
   }
+  function render() {
+    applySize();
+    const st = S();
+    if (app.modal === "hideResult" && (!st || st.phase === "playing" || st.phase === "lobby")) app.modal = null;
+    const chip = $("#roomchip");
+    chip.textContent = app.mode === "online" ? "Room " + app.code : app.mode === "local" ? "Practice" : "";
+    const root = $("#app");
+    const focusId = document.activeElement && document.activeElement.id;
+    if (!app.mode || !st) root.innerHTML = homeHTML();
+    else if (st.phase === "lobby") root.innerHTML = lobbyHTML(st);
+    else root.innerHTML = tableHTML(st);
+    if (focusId && document.getElementById(focusId) && ["nm", "code", "perPoint"].includes(focusId)) {
+      const el = document.getElementById(focusId);
+      el.focus();
+      try {
+        const n = el.value.length;
+        el.setSelectionRange(n, n);
+      } catch (e) {
+      }
+    }
+    renderModal();
+  }
+  function homeHTML() {
+    const hash = (location.hash || "").slice(1).toUpperCase();
+    return '<section class="home">\n    <div class="fan">'.concat(["d1", "w1", "m8", "p5", "s1", "d2"].map((t) => tileHTML(t)).join(""), '</div>\n    <div><h1>Mahjong Night</h1><p class="sub">Hong Kong rules for the family table, wherever everyone is. One person creates a room, everyone else joins with the 4-letter code.</p></div>\n    <label for="nm">Your name<input id="nm" maxlength="18" autocomplete="nickname" value="').concat(esc(prefs.name), '" placeholder="e.g. Grandma"></label>\n    <button class="primary" data-act="create">Create a room</button>\n    <div class="join"><input id="code" maxlength="4" placeholder="CODE" autocapitalize="characters" aria-label="Room code" value="').concat(esc(/^[A-Z]{4}$/.test(hash) ? hash : ""), '"><button class="gold" data-act="join">Join</button></div>\n    ').concat(prefs.lastRoom && prefs.lastRoom !== "PRACTICE" ? '<button data-act="rejoin">Rejoin room '.concat(esc(prefs.lastRoom), "</button>") : "", '\n    <button data-act="local">Practice offline against 3 bots</button>\n    ').concat(app.busy ? '<p class="note"><b>'.concat(esc(app.busy), "</b></p>") : "", '\n    <p class="note">').concat(NET === "relay" ? "Send everyone this website link and your room code — no accounts needed. The person who creates the room is the host: keep their screen on and the page open while you play (a computer is best). Empty seats are filled by bots." : app.dbReady ? app.db ? "Everyone needs this page and must be signed in to Claude with permission to edit it (share it from the Share button, not view-only). Empty seats are filled by bots." : "Online rooms are unavailable here — you need to be signed in to Claude on this page. Practice mode still works." : "Connecting…", "</p>\n  </section>");
+  }
   const WIND_CH = ["E", "S", "W", "N"];
+  function payoutRows(s) {
+    return [s.minFaan, 3, 5, 7, 10, 13].filter((f, i, a) => f <= s.maxFaan && a.indexOf(f) === i && f >= s.minFaan).map((f) => {
+      const P = MJ.points(f, s);
+      return "<tr><td>".concat(f, " faan").concat(f === s.maxFaan ? " (limit)" : "", "</td><td>").concat(fmtPts(P), "</td><td>").concat(fmtMoney(P * s.perPoint), "</td><td>").concat(fmtMoney(P / 2 * s.perPoint), " ×3</td></tr>");
+    }).join("");
+  }
+  function lobbyHTML(st) {
+    const s = st.settings, h = isHost();
+    const seats = st.seats.map((p, i) => '<div class="seat"><span class="w">'.concat(WIND_CH[i], '</span>\n    <span class="n">').concat(p ? esc(p.name) + (p.pid === st.hostId ? ' <span class="badge">host</span>' : "") + (p.pid === pid ? ' <span class="badge">you</span>' : "") : '<span class="note">Empty — a bot will play</span>', "</span>\n    ").concat(h ? '<button data-act="swap" data-seat="'.concat(i, '" aria-label="Move down a seat">Move ↓</button>') : "", "\n    ").concat(h && p && p.pid !== st.hostId ? '<button data-act="kick" data-seat="'.concat(i, '">Remove</button>') : "", "</div>")).join("");
+    const opt = (key, val, label) => '<button data-act="set" data-k="'.concat(key, '" data-v="').concat(val, '" aria-pressed="').concat(String(s[key]) === String(val), '" ').concat(h ? "" : "disabled", ">").concat(label, "</button>");
+    const humans = st.seats.filter(Boolean).length;
+    const me = mySeat();
+    return '<section class="lobby">\n    <div class="card">\n      '.concat(app.mode === "online" ? '<p class="note" style="margin:0 0 4px">Room code</p><div class="row"><span class="code">'.concat(esc(st.code), '</span><button data-act="copy">Copy code</button></div>\n      <p class="note">').concat(NET === "relay" ? "Everyone opens this website, types their name and this code. " + (isHost() ? "You are the host — keep this page open and on screen during the game." : "") : "Everyone opens this page, signs in to Claude, enters their name and this code.", "</p>") : '<h2>Practice table</h2><p class="note">Just you and three bots. Nothing is saved.</p>', '\n      <h2 style="margin-top:14px">Seats</h2>\n      ').concat(seats, '\n      <p class="note">Seat order is turn order. East deals first.</p>\n      ').concat(me < 0 ? '<p class="note">Joining…</p>' : "", '\n      <div class="row" style="margin-top:10px">\n        ').concat(h ? '<button class="primary" data-act="start">Start game'.concat(humans < 4 ? " · " + (4 - humans) + " bot" + (4 - humans > 1 ? "s" : "") : "", "</button>") : '<span class="note">Waiting for the host to start…</span>', '\n        <button data-act="leave">Leave</button>\n      </div>\n    </div>\n    <div class="card">\n      <h2>Table stakes ').concat(h ? "" : '<span class="note">(set by host)</span>', '</h2>\n      <div class="set"><span>Play money per point</span>\n        <div class="row"><select id="currency" aria-label="Currency" ').concat(h ? "" : "disabled", ">").concat(["$", "£", "€", "¥", "HK$", "🪙"].map((c) => "<option ".concat(c === s.currency ? "selected" : "", ">").concat(c, "</option>")).join(""), '</select>\n        <input id="perPoint" type="number" inputmode="decimal" min="0" step="0.05" value="').concat(s.perPoint, '" style="width:120px" aria-label="Amount per point" ').concat(h ? "" : "disabled", '></div></div>\n      <div class="set"><span>Minimum faan to win</span><div class="opts">').concat(opt("minFaan", 0, "0 (any hand)")).concat(opt("minFaan", 1, "1")).concat(opt("minFaan", 3, "3 (classic)"), '</div></div>\n      <div class="set"><span>Faan limit (max hand)</span><div class="opts">').concat(opt("maxFaan", 8, "8")).concat(opt("maxFaan", 10, "10")).concat(opt("maxFaan", 13, "13"), '</div></div>\n      <div class="set"><span>Payout table</span><div class="opts">').concat(opt("table", "half", "Half-spicy 半辣")).concat(opt("table", "full", "Full-spicy 全辣"), '</div></div>\n      <div class="set"><span>Who pays on a discard win</span><div class="opts">').concat(opt("payMode", "full", "Discarder pays all")).concat(opt("payMode", "half", "Shared: discarder ½, others ¼"), '</div></div>\n      <div class="set"><span>Game length</span><div class="opts">').concat(opt("rounds", 1, "East round")).concat(opt("rounds", 2, "East + South")).concat(opt("rounds", 4, "Full 4 winds")).concat(opt("rounds", 0, "Until we stop"), '</div></div>\n      <table class="pay"><thead><tr><th>Hand</th><th>Points</th><th>Discard win</th><th>Self-drawn</th></tr></thead><tbody>').concat(payoutRows(s), '</tbody></table>\n      <p class="note">Self-drawn wins: each of the other three pays half the points.</p>\n    </div>\n  </section>');
+  }
+  function relSeats(me) {
+    const b = me < 0 ? 0 : me;
+    return { me: b, right: (b + 1) % 4, across: (b + 2) % 4, left: (b + 3) % 4 };
+  }
+  function seatTag(st, s) {
+    const w = MJ.seatWind(st, s);
+    return '<span class="badge '.concat(s === st.round.dealer ? "d" : "", '" title="').concat(MJ.WIND_NAMES[w], " seat").concat(s === st.round.dealer ? " (dealer)" : "", '">').concat(WIND_CH[w], "</span>");
+  }
+  function oppHTML(st, s, pos, area) {
+    const g = st.game, p = st.seats[s];
+    const turn = g && g.stage === "discard" && g.turn === s && st.phase === "playing";
+    const bal = st.balances[s];
+    const melds = g ? g.melds[s].map((m) => meldHTML(m, "xs")).join("") : "";
+    const flowers = g && g.flowers[s].length ? '<span class="meld fl">'.concat(g.flowers[s].map((t) => tileHTML(t, "xs")).join(""), "</span>") : "";
+    return '<div class="opp '.concat(area, " ").concat(turn ? "turn" : "", '" aria-label="').concat(esc(p.name), ", ").concat(pos, '">\n    <div class="top">').concat(seatTag(st, s), '<span class="nm">').concat(esc(p.name), "</span>").concat(p.auto ? '<span class="badge" title="A bot is playing this seat">bot</span>' : "", '<span class="arw" aria-hidden="true">').concat({ "p-top": "▲", "p-left side": "◀", "p-right side": "▶" }[area] || "", '</span></div>\n    <div class="top meta"><span class="note cnt"><i class="mini-back" aria-hidden="true"></i>').concat(g ? g.hands[s].length : 0, '</span><span class="money ').concat(moneyCls(bal), '">').concat(fmtMoney(bal, true), "</span></div>\n    ").concat(melds || flowers ? '<div class="ptiles">'.concat(melds).concat(flowers, "</div>") : "", "\n  </div>");
+  }
   const ringSide = (s) => (4 - s) % 4;
+  function boardHTML(st, me) {
+    const g = st.game;
+    if (!g) return "";
+    const T = 7, L = (100 - 2 * T) / 18;
+    const back = g.back || 0, front = g.front != null ? g.front : 144 - g.wall.length - back;
+    const dice = (g.dice || [3, 2, 2]).reduce((a, b) => a + b, 0);
+    const breakAt = (ringSide(st.round.dealer) * 18 + dice % 18) % 72;
+    const nextFront = (breakAt + Math.floor(front / 2)) % 72;
+    const base = me < 0 ? 0 : me;
+    const cl = (x) => Math.max(0, Math.min(2, x));
+    let stacks = "";
+    for (let r = 0; r < 72; r++) {
+      const k = Math.floor(r / 18), j = r % 18, rel = ((4 - k) % 4 - base + 4) % 4;
+      const left = Math.max(0, 2 - cl(front - 2 * ((r - breakAt + 72) % 72)) - cl(back - 2 * ((breakAt - 1 - r + 72) % 72)));
+      if (!left) continue;
+      let x, y, w, h;
+      if (rel === 0) {
+        x = T + (17 - j) * L;
+        y = 100 - T;
+        w = L;
+        h = T;
+      } else if (rel === 3) {
+        x = 0;
+        y = T + (17 - j) * L;
+        w = T;
+        h = L;
+      } else if (rel === 2) {
+        x = T + j * L;
+        y = 0;
+        w = L;
+        h = T;
+      } else {
+        x = 100 - T;
+        y = T + j * L;
+        w = T;
+        h = L;
+      }
+      stacks += '<i class="stk h'.concat(left).concat(r === nextFront && st.phase === "playing" ? " nx" : "", '" style="left:').concat(x.toFixed(2), "%;top:").concat(y.toFixed(2), "%;width:").concat(w.toFixed(2), "%;height:").concat(h.toFixed(2), "%;z-index:").concat(Math.round(y + h) + 1, '"></i>');
+    }
+    const pile = (g.pile || []).filter((p) => !p.claimed);
+    const lastP = g.pile && g.pile.length ? g.pile[g.pile.length - 1] : null;
+    const pileHTML = pile.map((p) => tileHTML(p.t, p === lastP && st.phase === "playing" ? "last" : "")).join("");
+    const turnRel = st.phase === "playing" && g.stage === "discard" ? (g.turn - base + 4) % 4 : -1;
+    const Th = THEMES[prefs.theme] || THEMES.classic;
+    return '<div class="bwrap"><div class="board" style="--wb:'.concat(Th.back, ";--wb2:").concat(Th.back2, ";--iv:").concat(prefs.theme === "midnight" ? "#cfd6e6" : Th.face, '" role="img" aria-label="Table: ').concat(g.wall.length, " tiles left in the wall, ").concat(pile.length, ' discards">\n    <div class="compass" aria-hidden="true"><span>').concat("東南西北"[st.round.prevailing], "</span><small>").concat(g.wall.length, " left · dice ").concat(dice, "</small></div>\n    ").concat(stacks).concat(turnRel >= 0 ? '<b class="turnbar r'.concat(turnRel, '"></b>') : "", '\n    <div class="center ').concat(pile.length > 70 ? "dense" : "", '">').concat(pileHTML, "</div>\n  </div></div>");
+  }
+  function tableHTML(st) {
+    const g = st.game, me = mySeat(), R2 = relSeats(me);
+    const host_off = NET === "db" && !isHost() && app.mode === "online" && Date.now() - (st.hostBeat || 0) > 5e4 && me >= 0;
+    const info = '<div class="info"><span><b>'.concat(MJ.WIND_NAMES[st.round.prevailing], "</b> round</span><span>Hand <b>").concat(st.round.handNo, "</b>").concat(st.round.streak ? " · dealer repeat " + st.round.streak : "", "</span><span>Wall <b>").concat(g ? g.wall.length : 0, "</b></span>\n    <span>").concat(esc(st.settings.currency)).concat(st.settings.perPoint, "/pt · min ").concat(st.settings.minFaan, ' faan</span>\n    <button data-act="scores" style="min-height:34px;font-size:13px;margin-left:auto">Scores</button>').concat(isHost() ? '<button data-act="endGame" style="min-height:34px;font-size:13px">End game</button>' : app.mode === "online" ? '<button data-act="leaveGame" style="min-height:34px;font-size:13px">Leave</button>' : "", "</div>");
+    const arena = '<div class="arena">'.concat(oppHTML(st, R2.across, "across the table", "p-top")).concat(oppHTML(st, R2.left, "on your left", "p-left side")).concat(boardHTML(st, me)).concat(oppHTML(st, R2.right, "on your right", "p-right side"), "</div>");
+    const log = g ? '<div class="log" aria-live="polite">'.concat(g.log.slice(-2).map(esc).join(" · "), "</div>") : "";
+    return '<section class="table">\n    '.concat(NET === "relay" && app.mode === "online" && !isHost() && (app.hostOnline === false || app.relayOk === false) ? '<div class="banner"><span>'.concat(app.relayOk === false ? "Reconnecting…" : "The host has stepped away — the game continues when they reopen it.", "</span></div>") : "", "\n    ").concat(NET === "relay" && app.mode === "online" && isHost() && app.relayOk === false ? '<div class="banner"><span>Reconnecting to the game server…</span></div>' : "", "\n    ").concat(host_off ? '<div class="banner"><span>The host\'s browser seems to be away. Anyone can pick up hosting and the game continues.</span><button class="gold" data-act="takeover">Take over hosting</button></div>' : "", "\n    ").concat(info).concat(arena).concat(log, "\n    ").concat(actionBarHTML(st, me), "\n    ").concat(me >= 0 ? mineHTML(st, me) : watchHTML(st), "\n  </section>");
+  }
+  function watchHTML(st) {
+    const open = st.seats.map((p, i) => i).filter((i) => st.seats[i] && (st.seats[i].bot || st.seats[i].auto));
+    if (st.phase === "gameOver") return '<p class="note">This game is over. The host can start a rematch from the lobby.</p>';
+    if (!open.length) return '<div class="bar"><span class="msg">You are watching. Every seat has a player right now — a seat opens up if someone leaves.</span></div>';
+    return '<div class="bar you"><span class="msg">You are watching. Take over a seat to play:</span>\n    <div class="row">'.concat(open.map((i) => '<button class="gold" data-act="takeSeat" data-seat="'.concat(i, '" ').concat(app.pending ? "disabled" : "", ">").concat(seatTag(st, i), " ").concat(esc(st.seats[i].name)).concat(st.seats[i].bot ? "" : " (bot playing)", " · ").concat(fmtMoney(st.balances[i], true), "</button>")).join(""), "</div>\n    <span class=\"note\">You'll play that seat's tiles and carry on with its score. You can't see anyone's tiles until you sit down.</span></div>");
+  }
+  function actionBarHTML(st, me) {
+    const g = st.game;
+    if (g && st.phase === "roundEnd" && app.modal === "hideResult") {
+      return '<div class="bar you"><span class="msg">Hand over — take a look at the table.</span><div class="row"><button class="gold" data-act="showResult">Show result</button>'.concat(me >= 0 ? '<button class="primary" data-act="next" '.concat(app.pending ? "disabled" : "", ">Deal next hand</button>") : "", "</div></div>");
+    }
+    if (!g || st.phase !== "playing" || me < 0) return "";
+    const busy = !!app.pending;
+    if (g.stage === "claim" && g.claim) {
+      const o = g.claim.opts[me];
+      if (o && !g.claim.resp[me]) {
+        const t = g.claim.tile, rob = g.claim.kind === "rob";
+        const btns = [];
+        if (o.win) btns.push('<button class="primary" data-act="claim" data-c="win" '.concat(busy ? "disabled" : "", ">Mahjong! ").concat(o.win.faan, " faan · ").concat(fmtMoney(MJ.points(o.win.faan, st.settings) * st.settings.perPoint, true), "</button>"));
+        if (o.kong) btns.push('<button class="gold" data-act="claim" data-c="kong" '.concat(busy ? "disabled" : "", ">Kong</button>"));
+        if (o.pung) btns.push('<button class="gold" data-act="claim" data-c="pung" '.concat(busy ? "disabled" : "", ">Pung</button>"));
+        for (const k of o.chows) btns.push('<button data-act="claim" data-c="chow" data-k="'.concat(k, '" ').concat(busy ? "disabled" : "", ' aria-label="Chow ').concat([0, 1, 2].map((j) => MJ.tileName(MJ.KIND[k + j])).join(", "), '">Chow <span class="meld" style="vertical-align:middle">').concat([0, 1, 2].map((j) => tileHTML(MJ.KIND[k + j], "xs")).join(""), "</span></button>"));
+        btns.push('<button data-act="claim" data-c="pass" '.concat(busy ? "disabled" : "", ">Pass</button>"));
+        return '<div class="bar you"><div class="row"><span class="msg">'.concat(rob ? esc(MJ.nameOf(st, g.claim.from)) + " is adding to a kong — rob it?" : esc(MJ.nameOf(st, g.claim.from)) + " discarded", "</span>").concat(tileHTML(t, "sm"), '</div><div class="row">').concat(btns.join(""), "</div></div>");
+      }
+      return '<div class="bar"><span class="msg note">'.concat(o ? "Waiting for the others…" : "Players are deciding whether to claim the discard…", "</span></div>");
+    }
+    if (g.stage === "discard" && g.turn === me) {
+      const so = MJ.selfOptions(st, me);
+      const btns = [];
+      if (so && so.win) btns.push('<button class="primary" data-act="selfWin" '.concat(busy ? "disabled" : "", ">Mahjong! Self-drawn · ").concat(so.win.faan, " faan</button>"));
+      if (so) for (const k of so.kongs) btns.push('<button class="gold" data-act="kong" data-t="'.concat(k.t, '" ').concat(busy ? "disabled" : "", ">").concat(k.kind === "add" ? "Add to kong" : "Concealed kong", ' <span class="meld" style="vertical-align:middle">').concat(tileHTML(k.t, "xs"), "</span></button>"));
+      const sel = app.sel && g.hands[me][app.sel.i] === app.sel.t ? app.sel : null;
+      btns.push('<button class="'.concat(so && so.win ? "" : "primary", '" data-act="discard" ').concat(!sel || busy ? "disabled" : "", ">").concat(sel ? "Discard " + esc(MJ.tileName(sel.t)) : "Pick a tile to discard", "</button>"));
+      const below = so && so.winBelowMin ? '<span class="note">Your hand is complete but worth only '.concat(so.winBelowMin.faan, " faan — the table minimum is ").concat(st.settings.minFaan, ".</span>") : "";
+      return '<div class="bar you"><span class="msg">Your turn — tap a tile, tap again to discard.</span>'.concat(below, '<div class="row">').concat(btns.join(""), "</div></div>");
+    }
+    return '<div class="bar"><span class="msg note">Waiting for '.concat(esc(MJ.nameOf(st, g.turn)), "…</span></div>");
+  }
+  function mineHTML(st, me) {
+    const g = st.game;
+    if (!g) return "";
+    const hand = g.hands[me];
+    const myTurn = st.phase === "playing" && g.stage === "discard" && g.turn === me;
+    const drawnLast = myTurn && g.drawn && hand[hand.length - 1] === g.drawn;
+    if (app.sel && hand[app.sel.i] !== app.sel.t) app.sel = null;
+    const tiles = hand.map((t, i) => tileHTML(t, (app.sel && app.sel.i === i ? "sel" : "") + (drawnLast && i === hand.length - 1 ? " gapl" : ""), 'data-act="tile" data-i="'.concat(i, '"'))).join("");
+    const exposed = g.melds[me].length || g.flowers[me].length ? '<div class="row" style="gap:4px">'.concat(g.melds[me].map((m) => meldHTML(m, "sm")).join("")).concat(g.flowers[me].map((t) => tileHTML(t, "sm")).join(""), "</div>") : "";
+    return '<div class="mine">\n    <div class="row" style="justify-content:space-between"><span>'.concat(seatTag(st, me), " <b>").concat(esc(st.seats[me].name), '</b> <span class="note">(you)</span></span><span class="money ').concat(moneyCls(st.balances[me]), '"><b>').concat(fmtMoney(st.balances[me], true), "</b></span></div>\n    ").concat(exposed, '\n    <div class="hand ').concat(prefs.size === "l" ? "wrap" : "", '">').concat(tiles, "</div>\n    ").concat(meterHTML(st, me), "\n  </div>");
+  }
+  function waitRows(st, list) {
+    const s = st.settings;
+    return list.map((w) => {
+      const ok = w.discard.faan >= s.minFaan || w.self && w.self.faan >= s.minFaan;
+      const dP = MJ.points(w.discard.faan, s), sP = w.self ? MJ.points(w.self.faan, s) : 0;
+      const parts = [];
+      parts.push(w.discard.faan >= s.minFaan ? "Discard: <b>".concat(w.discard.faan, " faan</b> ").concat(fmtMoney(dP * s.perPoint, true)) : "Discard: ".concat(w.discard.faan, " faan (below min)"));
+      if (w.self) parts.push(w.self.faan >= s.minFaan ? "Self-draw: <b>".concat(w.self.faan, " faan</b> ").concat(fmtMoney(sP * 1.5 * s.perPoint, true)) : "Self-draw: ".concat(w.self.faan, " faan (below min)"));
+      return '<div class="wt '.concat(ok ? "" : "no", '">').concat(tileHTML(w.t, "sm"), "<span>").concat(parts.join(" · "), ' <span class="note">· ').concat(w.left, " left</span></span></div>");
+    }).join("");
+  }
+  function meterHTML(st, me) {
+    const g = st.game;
+    if (st.phase !== "playing") return "";
+    const banked = MJ.bankedFaan(st, me);
+    const hand = g.hands[me];
+    const s = st.settings;
+    const chips = banked.items.map((i) => '<span class="chip">'.concat(esc(i[0]), " +").concat(i[1], "</span>")).join("") || '<span class="chip">Nothing banked yet</span>';
+    let body = "";
+    let headline = "";
+    const myTurn = g.stage === "discard" && g.turn === me;
+    if (myTurn) {
+      const so = MJ.selfOptions(st, me);
+      if (so && so.win) {
+        const P = MJ.points(so.win.faan, s);
+        headline = "".concat(so.win.faan, " faan <small>· winning hand now · ").concat(fmtMoney(P * 1.5 * s.perPoint, true), " self-drawn</small>");
+        body = '<div class="chips">'.concat(so.win.items.map((i) => '<span class="chip">'.concat(esc(i[0]), " +").concat(i[1], "</span>")).join("")).concat(so.win.limits.map((l) => '<span class="chip">'.concat(esc(l), " · limit</span>")).join(""), "</div>");
+      } else {
+        const sel = app.sel && hand[app.sel.i] === app.sel.t ? app.sel : null;
+        if (sel) {
+          const rest = hand.slice();
+          rest.splice(sel.i, 1);
+          const sh = MJ.handShanten(st, me, rest);
+          if (sh === 0) {
+            const ws = MJ.waits(st, me, rest);
+            headline = "".concat(banked.faan, " faan banked <small>· discard ").concat(esc(MJ.tileName(sel.t)), " → ready</small>");
+            body = '<div class="waits">'.concat(waitRows(st, ws), "</div>");
+          } else headline = "".concat(banked.faan, " faan banked <small>· discarding ").concat(esc(MJ.tileName(sel.t)), " leaves you ").concat(sh, " tile").concat(sh > 1 ? "s" : "", " from ready</small>");
+        } else {
+          const ready = [];
+          let bestSh = 9;
+          for (const t of [...new Set(hand)]) {
+            const rest = hand.slice();
+            rest.splice(rest.indexOf(t), 1);
+            const sh = MJ.handShanten(st, me, rest);
+            bestSh = Math.min(bestSh, sh);
+            if (sh === 0) ready.push(t);
+          }
+          headline = "".concat(banked.faan, " faan banked <small>· ").concat(ready.length ? "you can be ready this turn" : "best discard leaves you " + bestSh + " from ready", "</small>");
+          if (ready.length) body = '<div class="row" style="gap:4px"><span class="note">Ready after discarding:</span>'.concat(ready.map((t) => tileHTML(t, "xs")).join(""), '<span class="note">(select one to see payouts)</span></div>');
+        }
+      }
+    } else {
+      const sh = MJ.handShanten(st, me, hand);
+      const ws0 = sh === 0 ? MJ.waits(st, me, hand) : [];
+      if (sh === 0 && ws0.length) {
+        const ws = ws0;
+        const best = Math.max(...ws.map((w) => Math.max(w.discard.faan, w.self ? w.self.faan : 0)));
+        headline = "Ready! <small>· up to ".concat(best, " faan · ").concat(banked.faan, " banked</small>");
+        body = '<div class="waits">'.concat(waitRows(st, ws), "</div>");
+      } else headline = "".concat(banked.faan, " faan banked <small>· ").concat(sh, " tile").concat(sh > 1 ? "s" : "", " from ready</small>");
+    }
+    return '<div class="meter" aria-live="polite"><span class="note">Hand value</span><div class="big">'.concat(headline, '</div><div class="chips">').concat(chips, "</div>").concat(body, '\n    <span class="note">Minimum to win: ').concat(s.minFaan, " faan. Concealed, self-drawn and no-flower bonuses are added when you win.</span></div>");
+  }
+  function renderModal() {
+    let m = $(".modal");
+    const st = S();
+    let html = "";
+    const showResult = st && (st.phase === "roundEnd" || st.phase === "gameOver") && app.modal !== "hideResult" && !app.modal;
+    if (app.modal === "leaveConfirm") html = '<h2>Leave this game?</h2><p class="note">A bot will play your seat. Rejoin with the same name and code to take it back.</p><div class="row"><button class="primary" data-act="leaveYes">Leave game</button><button data-act="close">Stay</button></div>';
+    else if (app.modal === "appearance") html = appearanceHTML();
+    else if (app.modal === "rules") html = rulesHTML();
+    else if (app.modal === "scores" && st) html = scoresHTML(st);
+    else if (showResult) html = st.phase === "gameOver" ? gameOverHTML(st) : resultHTML(st);
+    if (!html) {
+      if (m) m.remove();
+      return;
+    }
+    if (!m) {
+      m = document.createElement("div");
+      m.className = "modal";
+      document.body.appendChild(m);
+    }
+    m.innerHTML = '<div class="sheet" role="dialog" aria-modal="true">'.concat(html, "</div>");
+  }
+  function resultHTML(st) {
+    const r = st.result, me = mySeat();
+    const busy = !!app.pending;
+    let head, detail = "";
+    if (r.draw) {
+      head = "Draw game";
+      detail = '<p class="note">The wall ran out. No money changes hands and the dealer stays.</p>';
+    } else {
+      const who = r.winner === me ? "You win!" : esc(MJ.nameOf(st, r.winner)) + " wins!";
+      head = "".concat(who, ' <span class="note" style="font-size:16px">').concat(r.selfDrawn ? "Self-drawn" : "Off " + (r.from === me ? "your" : esc(MJ.nameOf(st, r.from)) + "'s") + " discard", "</span>");
+      detail = '<div class="row" style="gap:4px">'.concat(r.melds.map((m) => meldHTML(m, "sm")).join("")).concat(r.hand.map((t) => tileHTML(t, "sm" + (t === r.winTile ? "" : ""))).join("")).concat(r.flowers.map((t) => tileHTML(t, "xs")).join(""), '</div>\n      <div class="row" style="gap:6px"><span class="note">Winning tile</span>').concat(tileHTML(r.winTile, "sm last"), '</div>\n      <div class="items">').concat(r.items.map((i) => "<div><span>".concat(esc(i[0]), "</span><b>").concat(i[1], "</b></div>")).join("")).concat(r.limits.map((l) => "<div><span>".concat(esc(l), "</span><b>Limit</b></div>")).join(""), "\n      <div><span><b>Total").concat(r.capped ? " (capped at " + st.settings.maxFaan + ")" : "", "</b></span><b>").concat(r.faan, " faan = ").concat(fmtPts(r.points), " pts</b></div></div>");
+    }
+    const g = st.game;
+    const handOf = (s) => g ? '<div class="row" style="gap:4px">'.concat(g.melds[s].map((m) => meldHTML(m, "sm")).join("")).concat(g.hands[s].every((t) => t !== "?") ? g.hands[s].map((t) => tileHTML(t, "sm")).join("") : "").concat(g.flowers[s].map((t) => tileHTML(t, "xs")).join(""), "</div>") : "";
+    const mine = me >= 0 && g && (r.draw || r.winner !== me) ? '<div class="yours"><span class="note">Your hand</span>'.concat(handOf(me), "</div>") : "";
+    const others = g ? [0, 1, 2, 3].filter((s) => s !== me && (r.draw || s !== r.winner)) : [];
+    const everyone = others.length && others.every((s) => g.hands[s].every((t) => t !== "?")) ? '<details class="all"><summary>Everyone\'s hands</summary>'.concat(others.map((s) => '<div class="yours"><span class="note">'.concat(esc(MJ.nameOf(st, s)), "</span>").concat(handOf(s), "</div>")).join(""), "</details>") : "";
+    const xfer = st.seats.map((p, i) => "<div><span>".concat(esc(p.name)).concat(i === me ? " (you)" : "", '</span><span class="money ').concat(moneyCls(r.deltas[i]), '">').concat(r.deltas[i] ? fmtMoney(r.deltas[i], true) : "—", '</span><span class="money ').concat(moneyCls(st.balances[i]), '">').concat(fmtMoney(st.balances[i], true), "</span></div>")).join("");
+    return '<div class="res-h">'.concat(head, "</div>").concat(detail).concat(mine).concat(everyone, '\n    <div class="xfer"><div class="note"><span>Player</span><span>This hand</span><span>Total</span></div>').concat(xfer, '</div>\n    <div class="row">').concat(me >= 0 ? '<button class="primary" data-act="next" '.concat(busy ? "disabled" : "", ">Deal next hand</button>") : '<span class="note">Waiting for the next deal…</span>', '<button data-act="peek">Look at the table</button>').concat(isHost() ? '<button data-act="endGame">End game</button>' : "", "</div>");
+  }
+  function gameOverHTML(st) {
+    const order = [0, 1, 2, 3].sort((a, b) => st.balances[b] - st.balances[a]);
+    return '<div class="res-h">Game over</div>\n    <div class="xfer">'.concat(order.map((i, n) => "<div><span>".concat(n === 0 ? "🏆 " : "").concat(esc(st.seats[i].name), '</span><span></span><span class="money ').concat(moneyCls(st.balances[i]), '"><b>').concat(fmtMoney(st.balances[i], true), "</b></span></div>")).join(""), '</div>\n    <p class="note">').concat(st.history.length, ' hands played.</p>\n    <div class="row">').concat(isHost() ? '<button class="primary" data-act="start">Rematch</button><button data-act="toLobby">Back to lobby</button>' : '<span class="note">The host can start a rematch.</span>', '<button data-act="scores">Hand history</button><button data-act="leave">Leave room</button></div>');
+  }
+  function scoresHTML(st) {
+    const cols = st.seats.map((p) => "<th>".concat(esc(p.name), "</th>")).join("");
+    const rows = st.history.slice().reverse().map((h) => "<tr><td>".concat(h.n, ". ").concat(esc(h.text), "</td>").concat(h.deltas.map((d) => '<td class="money '.concat(moneyCls(d), '">').concat(d ? fmtMoney(d, true) : "—", "</td>")).join(""), "</tr>")).join("");
+    return '<button class="x" data-act="close">Close</button><h2>Scores</h2>\n    <div class="scroll"><table class="hist"><thead><tr><th>Hand</th>'.concat(cols, "</tr></thead><tbody>\n    <tr><td><b>Totals</b></td>").concat(st.balances.map((b) => '<td class="money '.concat(moneyCls(b), '"><b>').concat(fmtMoney(b, true), "</b></td>")).join(""), "</tr>").concat(rows, "</tbody></table></div>");
+  }
+  function appearanceHTML() {
+    const sample = ["m3", "p5", "s1", "s6", "d1"];
+    const cur = prefs.theme;
+    const themes = Object.entries(THEMES).map(([k, T]) => {
+      prefs.theme = k;
+      const h = '<button data-act="theme" data-v="'.concat(k, '" aria-pressed="').concat(k === cur, '"><b>').concat(T.name, '</b><span class="row">').concat(sample.map((t) => tileHTML(t)).join(""), "</span></button>");
+      return h;
+    }).join("");
+    prefs.theme = cur;
+    const pill = (key, val, label) => '<button data-act="pref" data-k="'.concat(key, '" data-v="').concat(val, '" aria-pressed="').concat(String(prefs[key]) === String(val), '">').concat(label, "</button>");
+    return '<button class="x" data-act="close">Done</button><h2>Your tiles</h2><p class="note">Only changes what you see — everyone picks their own.</p>\n    <div class="themes">'.concat(themes, '</div>\n    <div class="set"><span>Tile faces</span><div class="opts">').concat(pill("face", "trad", FACES.trad)).concat(pill("face", "easy", FACES.easy), '</div></div>\n    <div class="set"><span>Corner numbers on traditional tiles</span><div class="opts">').concat(pill("labels", true, "On")).concat(pill("labels", false, "Off"), '</div></div>\n    <div class="set"><span>Tile size</span><div class="opts">').concat(Object.entries(SIZES).map(([k, v]) => pill("size", k, v[0])).join(""), '</div></div>\n    <div class="row" style="gap:3px">').concat(["m1", "m5", "m9", "p1", "p8", "s1", "s9", "w3", "d2", "f1", "x3"].map((t) => tileHTML(t)).join("")).concat(tileHTML(null), "</div>");
+  }
   const RULE_EX = [
     { f: 1, name: "Common hand", why: "Four chows (runs) plus any pair.", g: ["m1 m2 m3", "p4 p5 p6", "s7 s8 s9", "m6 m7 m8", "p2 p2"], check: "Common hand (all chows)" },
     { f: 1, name: "Dragon pung", why: "Each pung or kong of a dragon. Shown: just the scoring set.", g: ["d1 d1 d1"], part: true },
@@ -2653,18 +2572,164 @@ if (typeof module !== "undefined") module.exports = MJ;
     { name: "Heaven's blessing", why: "The dealer's first 14 tiles are already a winning hand." },
     { name: "Earth's blessing", why: "Winning on the dealer's very first discard, before anyone has claimed anything." }
   ];
-  const exTiles = (ex) => (ex.g || []).map((grp) => '<span class="meld">'.concat(grp.split(" ").map((t) => tileHTML2(t, "rt")).join(""), "</span>")).join("");
+  const exTiles = (ex) => (ex.g || []).map((grp) => '<span class="meld">'.concat(grp.split(" ").map((t) => tileHTML(t, "rt")).join(""), "</span>")).join("");
+  function rulesHTML() {
+    const s = S() && S().settings || MJ.defaultSettings();
+    const lim = MJ.points(s.maxFaan, s);
+    const card = (ex, badge) => '<div class="rx"><div class="rxh"><b>'.concat(esc(ex.name), '</b><span class="badge ').concat(badge === "Limit" ? "d" : "", '">').concat(badge, "</span></div>\n    ").concat(ex.g ? '<div class="rxt">'.concat(exTiles(ex), "</div>") : "", "<p>").concat(esc(ex.why), "</p></div>");
+    const byF = [1, 2, 3, 5, 6, 7, 8].map((f) => {
+      const list = RULE_EX.filter((e) => e.f === f);
+      return "<h3>".concat(f, ' faan</h3><div class="rxg">').concat(list.map((e) => card(e, "+" + f)).join(""), "</div>");
+    }).join("");
+    return '<button class="x" data-act="close">Close</button><div class="rules">\n  <h2>Hong Kong rules</h2>\n  <h3>Winning shape</h3>\n  <p>Four sets plus a pair. A <b>chow</b> is a run of three in one suit, a <b>pung</b> is three alike, and a <b>kong</b> is four alike (you draw a replacement tile).</p>\n  <div class="rxt"><span class="meld">'.concat("m2 m3 m4".split(" ").map((t) => tileHTML(t, "rt")).join(""), '</span><span class="meld">').concat("p6 p6 p6".split(" ").map((t) => tileHTML(t, "rt")).join(""), '</span><span class="meld">').concat("s9 s9 s9 s9".split(" ").map((t) => tileHTML(t, "rt")).join(""), '</span><span class="meld">').concat("w2 w2".split(" ").map((t) => tileHTML(t, "rt")).join(""), '</span></div>\n  <p class="note">Chow · pung · kong · pair</p>\n  <p>Claim a discard for Pung or Kong from anyone, but Chow only from the player on your left. Mahjong beats Pung beats Chow; if two players can win on the same tile, the next in turn takes it. Flowers are set aside and replaced from the back of the wall. The dealer stays on a win or a draw. Only legal moves are ever offered.</p>\n  <p>This table: at least <b>').concat(s.minFaan, " faan</b> to win, capped at <b>").concat(s.maxFaan, "</b>.</p>\n  <h3>Bonuses for how you win (1 faan each)</h3>\n  <p><b>Self-drawn</b>: you draw the winning tile yourself. <b>Concealed hand</b>: you never claimed a discard (concealed kongs are fine). <b>No flowers</b>: you collected none. <b>Last tile</b>: you won on the final tile of the wall or the final discard. <b>Kong replacement</b>: the replacement tile after a kong wins. <b>Robbing a kong</b>: you win on the tile someone adds to their pung.</p>\n  ").concat(byF, '\n  <h2 style="margin-top:18px">Special high-value hands</h2>\n  <p>These are <b>limit hands</b>: worth the full ').concat(s.maxFaan, " faan no matter what else is in them (").concat(fmtPts(lim), " points, ").concat(fmtMoney(lim * s.perPoint), ' off a discard at this table). Rare, and worth going for.</p>\n  <div class="rxg">').concat(LIMIT_EX.map((e) => card(e, "Limit")).join(""), "</div>\n  <h3>Paying</h3>\n  <p>Points by faan (").concat(s.table === "full" ? "full-spicy" : "half-spicy", "): ").concat([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].filter((f) => f <= s.maxFaan).map((f) => f + "→" + MJ.points(f, s)).join(", "), ". Win off a discard: ").concat(s.payMode === "full" ? "the discarder pays all the points" : "the discarder pays half, the other two a quarter each", ". Self-drawn: each other player pays half the points. Money = points × ").concat(esc(s.currency)).concat(s.perPoint, '.</p>\n  <p class="note">Faan add up: a hand can score several patterns at once. House rules vary between families; this follows common Hong Kong old-style scoring.</p></div>');
+  }
+  function showErr(where, err) {
+    const msg = err && (err.message || err.reason || err) || "unknown error";
+    const line = err && err.stack ? String(err.stack).split("\n").slice(0, 2).join(" | ") : "";
+    toast("Problem (" + where + "): " + String(msg).slice(0, 160) + (line ? " — " + line.slice(0, 160) : ""));
+    console.error(where, err);
+  }
   window.addEventListener("error", (e) => {
-    if (!/Setting up/.test(($("#app") || {}).textContent || "")) showErr2("page", e.error || e.message);
+    if (!/Setting up/.test(($("#app") || {}).textContent || "")) showErr("page", e.error || e.message);
   });
-  window.addEventListener("unhandledrejection", (e) => showErr2("action", e.reason));
+  window.addEventListener("unhandledrejection", (e) => showErr("action", e.reason));
   document.addEventListener("click", (e) => {
     try {
-      onClick2(e);
+      onClick(e);
     } catch (err) {
-      showErr2("tap", err);
+      showErr("tap", err);
     }
   });
+  function onClick(e) {
+    const t0 = e.target && e.target.nodeType === 3 ? e.target.parentNode : e.target;
+    const b = t0 && t0.closest ? t0.closest("[data-act]") : null;
+    if (!b) {
+      if (t0 && t0.classList && t0.classList.contains("modal") && app.modal) {
+        app.modal = null;
+        render();
+      }
+      return;
+    }
+    const act = b.dataset.act, st = S();
+    switch (act) {
+      case "create":
+        return createRoom();
+      case "join":
+        return joinRoom($("#code").value);
+      case "rejoin":
+        return joinRoom(prefs.lastRoom);
+      case "local":
+        return startLocal();
+      case "copy": {
+        try {
+          navigator.clipboard.writeText(st.code).then(() => toast("Code copied"), () => toast("Code: " + st.code));
+        } catch (er) {
+          toast("Code: " + st.code);
+        }
+        return;
+      }
+      case "leaveGame":
+        app.modal = "leaveConfirm";
+        return render();
+      case "leaveYes": {
+        app.modal = null;
+        if (NET === "relay") relayPub(R.base + "/in", { type: "intent", pid, seq: Math.max(app.seq, st && st.acks[pid] || 0) + 1, action: { type: "leave" } });
+        else send({ type: "leave" });
+        setTimeout(() => {
+          cleanup();
+          render();
+        }, NET === "relay" ? 400 : 1500);
+        return;
+      }
+      case "takeSeat":
+        return send({ type: "takeSeat", seat: +b.dataset.seat, name: prefs.name });
+      case "leave": {
+        if (st && st.phase === "lobby") send({ type: "leave" });
+        if (app.mode === "online" && isHost() && st.phase !== "lobby" && st.phase !== "gameOver") {
+          toast("You are hosting — end the game first, or others will need to take over.");
+        }
+        cleanup();
+        render();
+        return;
+      }
+      case "set":
+        return send({ type: "settings", settings: { [b.dataset.k]: b.dataset.v } });
+      case "kick":
+        return send({ type: "kick", seat: +b.dataset.seat });
+      case "swap":
+        return send({ type: "swapSeat", from: +b.dataset.seat, to: (+b.dataset.seat + 1) % 4 });
+      case "start":
+        app.modal = null;
+        return send({ type: "start" });
+      case "toLobby":
+        app.modal = null;
+        return send({ type: "toLobby" });
+      case "endGame":
+        app.modal = null;
+        return send({ type: "endGame" });
+      case "next":
+        app.modal = null;
+        return send({ type: "next" });
+      case "takeover": {
+        if (!st) return;
+        becomeHost(st);
+        hostChanged();
+        toast("You are now hosting this game.");
+        return;
+      }
+      case "tile": {
+        const i = +b.dataset.i, me = mySeat(), g = st.game;
+        const t = g.hands[me][i];
+        const myTurn = st.phase === "playing" && g.stage === "discard" && g.turn === me;
+        if (app.sel && app.sel.i === i && myTurn && !app.pending) {
+          app.sel = null;
+          return send({ type: "discard", t });
+        }
+        app.sel = app.sel && app.sel.i === i ? null : { i, t };
+        return render();
+      }
+      case "discard": {
+        if (!app.sel) return;
+        const t = app.sel.t;
+        app.sel = null;
+        return send({ type: "discard", t });
+      }
+      case "selfWin":
+        app.sel = null;
+        return send({ type: "selfWin" });
+      case "kong":
+        app.sel = null;
+        return send({ type: "kong", t: b.dataset.t });
+      case "claim":
+        return send({ type: "claim", claim: b.dataset.c, k: b.dataset.k != null ? +b.dataset.k : void 0 });
+      case "appearance":
+      case "rules":
+      case "scores":
+        app.modal = act;
+        return render();
+      case "peek":
+        app.modal = "hideResult";
+        return render();
+      case "showResult":
+        app.modal = null;
+        return render();
+      case "close":
+        app.modal = null;
+        return render();
+      case "theme":
+        prefs.theme = b.dataset.v;
+        stylePrefsChanged();
+        return render();
+      case "pref": {
+        const k = b.dataset.k;
+        let v = b.dataset.v;
+        if (k === "labels") v = v === "true";
+        prefs[k] = v;
+        stylePrefsChanged();
+        return render();
+      }
+    }
+  }
   document.addEventListener("change", (e) => {
     if (e.target.id === "perPoint") send({ type: "settings", settings: { perPoint: e.target.value } });
     if (e.target.id === "currency") send({ type: "settings", settings: { currency: e.target.value } });
@@ -2673,15 +2738,15 @@ if (typeof module !== "undefined") module.exports = MJ;
     if (e.key === "Enter" && e.target.id === "code") joinRoom(e.target.value);
     if (e.key === "Escape" && app.modal) {
       app.modal = null;
-      render2();
+      render();
     }
   });
   setInterval(() => {
     const st = S();
-    if (st && !isHost() && app.mode === "online" && st.phase !== "lobby") render2();
+    if (st && !isHost() && app.mode === "online" && st.phase !== "lobby") render();
   }, 3e4);
   try {
-    render2();
+    render();
   } catch (e) {
     if (window.__mjErr) window.__mjErr(e && e.message || e);
     throw e;
@@ -2700,9 +2765,9 @@ if (typeof module !== "undefined") module.exports = MJ;
     if (prefs.name) prefsSync();
     app.db = await getDb();
     app.dbReady = true;
-    if (!app.mode) render2();
+    if (!app.mode) render();
   })();
-}
+})();
 
 </script>
 </body>
