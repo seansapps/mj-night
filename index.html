@@ -183,6 +183,17 @@ h2{font-size:20px;margin:0 0 10px}
  .arw{display:inline}
 }
 .yours{display:grid;gap:4px}
+.flyer{position:fixed;z-index:30;border-radius:3px;box-shadow:0 3px 8px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.25);transition:transform .45s cubic-bezier(.3,.7,.3,1),opacity .45s ease-in;pointer-events:none}
+.dice{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:10px;z-index:120;text-align:center;width:80%}
+.dicerow{display:flex;gap:12px;justify-content:center}
+.die{display:block;width:56px;height:56px;width:13cqw;height:13cqw;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}
+.die svg{width:100%;height:100%;display:block}
+.die.roll{animation:tumble .4s linear infinite}
+.die.roll:nth-child(2){animation-duration:.33s}.die.roll:nth-child(3){animation-duration:.46s}
+@keyframes tumble{0%{transform:rotate(0) translateY(0)}50%{transform:rotate(180deg) translateY(-10px)}100%{transform:rotate(360deg) translateY(0)}}
+.dice .cap{font-weight:700;font-size:15px;line-height:1.35;background:rgba(0,0,0,.5);padding:6px 12px;border-radius:12px}
+.stk.brk::before{outline:3px solid #fff;outline-offset:2px;animation:brk .6s ease-in-out infinite alternate}
+@keyframes brk{from{filter:brightness(1)}to{filter:brightness(1.8)}}
 .all summary{cursor:pointer;color:var(--brass);font-weight:600;min-height:32px}
 .all .yours{margin-top:8px}
 .board{position:relative;aspect-ratio:1;width:100%;max-width:560px;margin:6px auto 4px;container-type:inline-size;isolation:isolate;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.06),rgba(0,0,0,.14));border-radius:14px;box-shadow:inset 0 0 0 1px var(--line)}
@@ -616,6 +627,10 @@ const MJ = (() => {
     if (!draw(st, st.round.dealer, false)) return exhaust(st);
     g.drawn = null;
     for (let s = 0; s < 4; s++) sortTiles(g.hands[s]);
+    g.dealFront = g.front;
+    g.dealBack = g.back;
+    g.dealtAt = Date.now();
+    g.dealFlowers = g.flowers.map((f) => f.length);
   }
   function draw(st, seat, fromBack) {
     const g = st.game;
@@ -1309,7 +1324,7 @@ if (typeof module !== "undefined") module.exports = MJ;
   };
   const FACES = { trad: "Traditional", easy: "Easy-read (numbers & words)" };
   const SIZES = { s: ["Small", 0.85], m: ["Medium", 1], l: ["Large", 1.25] };
-  const prefs = Object.assign({ name: "", theme: "classic", face: "trad", labels: false, size: "l", lastRoom: "" }, store.get("mj_prefs", {}));
+  const prefs = Object.assign({ name: "", theme: "classic", face: "trad", labels: false, size: "l", dealAnim: true, lastRoom: "" }, store.get("mj_prefs", {}));
   if (prefs.v !== 2) {
     prefs.size = "l";
     prefs.labels = false;
@@ -1612,6 +1627,17 @@ if (typeof module !== "undefined") module.exports = MJ;
   }
   function scheduleBots() {
     if (host.botTimer || !host.st || !MJ.botAction(host.st)) return;
+    const g = host.st.game;
+    if (g && g.dealtAt && host.st.phase === "playing" && !g.discardCount && !g.anyCall && (app.mode === "online" || prefs.dealAnim !== false)) {
+      const wait = g.dealtAt + introMs(host.st) - Date.now();
+      if (wait > 0) {
+        host.botTimer = setTimeout(() => {
+          host.botTimer = null;
+          scheduleBots();
+        }, wait);
+        return;
+      }
+    }
     host.botTimer = setTimeout(() => {
       host.botTimer = null;
       if (!host.st) return;
@@ -2195,7 +2221,7 @@ if (typeof module !== "undefined") module.exports = MJ;
     if (changed) prefsSync();
     return name;
   }
-  const STYLE_KEYS = ["theme", "face", "labels", "size"];
+  const STYLE_KEYS = ["theme", "face", "labels", "size", "dealAnim"];
   let prefsPushTimer = null;
   function stylePrefsChanged() {
     prefs.styleAt = Date.now();
@@ -2246,7 +2272,7 @@ if (typeof module !== "undefined") module.exports = MJ;
     });
     setTimeout(() => {
       if ((prefs.styleAt || 0) > remoteAt) {
-        const body = JSON.stringify({ theme: prefs.theme, face: prefs.face, labels: prefs.labels, size: prefs.size, styleAt: prefs.styleAt || 0 });
+        const body = JSON.stringify({ theme: prefs.theme, face: prefs.face, labels: prefs.labels, size: prefs.size, dealAnim: prefs.dealAnim, styleAt: prefs.styleAt || 0 });
         for (const c of clients) if (c.connected) c.publish(topic, body, { qos: 1, retain: true });
       }
       setTimeout(() => clients.forEach((c) => {
@@ -2267,7 +2293,11 @@ if (typeof module !== "undefined") module.exports = MJ;
     const focusId = document.activeElement && document.activeElement.id;
     if (!app.mode || !st) root.innerHTML = homeHTML();
     else if (st.phase === "lobby") root.innerHTML = lobbyHTML(st);
-    else root.innerHTML = tableHTML(st);
+    else {
+      if (st.phase === "playing") maybeStartIntro(st);
+      else if (app.intro) endIntro();
+      root.innerHTML = tableHTML(st);
+    }
     if (focusId && document.getElementById(focusId) && ["nm", "code", "perPoint"].includes(focusId)) {
       const el = document.getElementById(focusId);
       el.focus();
@@ -2311,15 +2341,140 @@ if (typeof module !== "undefined") module.exports = MJ;
     const turn = g && g.stage === "discard" && g.turn === s && st.phase === "playing";
     const bal = st.balances[s];
     const melds = g ? g.melds[s].map((m) => meldHTML(m, "xs")).join("") : "";
-    const flowers = g && g.flowers[s].length ? '<span class="meld fl">'.concat(g.flowers[s].map((t) => tileHTML(t, "xs")).join(""), "</span>") : "";
-    return '<div class="opp '.concat(area, " ").concat(turn ? "turn" : "", '" aria-label="').concat(esc(p.name), ", ").concat(pos, '">\n    <div class="top">').concat(seatTag(st, s), '<span class="nm">').concat(esc(p.name), "</span>").concat(p.auto ? '<span class="badge" title="A bot is playing this seat">bot</span>' : "", '<span class="arw" aria-hidden="true">').concat({ "p-top": "▲", "p-left side": "◀", "p-right side": "▶" }[area] || "", '</span></div>\n    <div class="top meta"><span class="note cnt"><i class="mini-back" aria-hidden="true"></i>').concat(g ? g.hands[s].length : 0, '</span><span class="money ').concat(moneyCls(bal), '">').concat(fmtMoney(bal, true), "</span></div>\n    ").concat(melds || flowers ? '<div class="ptiles">'.concat(melds).concat(flowers, "</div>") : "", "\n  </div>");
+    const I = app.intro;
+    const fl = g ? I ? g.flowers[s].slice(0, I.flw[s]) : g.flowers[s] : [];
+    const flowers = fl.length ? '<span class="meld fl">'.concat(fl.map((t) => tileHTML(t, "xs")).join(""), "</span>") : "";
+    return '<div class="opp '.concat(area, " ").concat(turn ? "turn" : "", '" aria-label="').concat(esc(p.name), ", ").concat(pos, '">\n    <div class="top">').concat(seatTag(st, s), '<span class="nm">').concat(esc(p.name), "</span>").concat(p.auto ? '<span class="badge" title="A bot is playing this seat">bot</span>' : "", '<span class="arw" aria-hidden="true">').concat({ "p-top": "▲", "p-left side": "◀", "p-right side": "▶" }[area] || "", '</span></div>\n    <div class="top meta"><span class="note cnt"><i class="mini-back" aria-hidden="true"></i>').concat(g ? I ? Math.min(I.given[s], g.hands[s].length) : g.hands[s].length : 0, '</span><span class="money ').concat(moneyCls(bal), '">').concat(fmtMoney(bal, true), "</span></div>\n    ").concat(melds || flowers ? '<div class="ptiles">'.concat(melds).concat(flowers, "</div>") : "", "\n  </div>");
   }
   const ringSide = (s) => (4 - s) % 4;
+  const reduceMotion = (() => {
+    try {
+      return matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch (e) {
+      return false;
+    }
+  })();
+  const DEAL = { wall: 1e3, roll: 1500, brk: 1500, step: 300, flower: 380, tail: 500 };
+  function dealPlan(st) {
+    const g = st.game, d = st.round.dealer, steps = [];
+    for (let round = 0; round < 3; round++) for (let i = 0; i < 4; i++) steps.push({ seat: (d + i) % 4, n: 4 });
+    for (let i = 0; i < 4; i++) steps.push({ seat: (d + i) % 4, n: 1 });
+    steps.push({ seat: d, n: 1 });
+    const fl = g.dealFlowers || g.flowers.map((f) => f.length);
+    for (let i = 0; i < 4; i++) for (let k = 0; k < fl[(d + i) % 4]; k++) steps.push({ seat: (d + i) % 4, n: 1, back: true });
+    return steps;
+  }
+  function introMs(st) {
+    const steps = dealPlan(st);
+    return DEAL.wall + DEAL.roll + DEAL.brk + steps.filter((s) => !s.back).length * DEAL.step + steps.filter((s) => s.back).length * DEAL.flower + DEAL.tail;
+  }
+  function maybeStartIntro(st) {
+    const g = st.game;
+    if (prefs.dealAnim === false || !g || st.phase !== "playing" || g.dealFront == null) return;
+    const key = st.code + ":" + st.round.handNo + ":" + st.round.seed;
+    if (app.introSeen === key) return;
+    app.introSeen = key;
+    if (g.discardCount || g.pile && g.pile.length || g.front !== g.dealFront || g.back !== g.dealBack) return;
+    const steps = dealPlan(st);
+    const I = app.intro = { key, stage: "wall", front: 0, back: 0, given: [0, 0, 0, 0], flw: [0, 0, 0, 0], faces: [1, 1, 1], timers: [] };
+    const at = (ms, fn) => I.timers.push(setTimeout(() => {
+      if (app.intro === I) {
+        fn();
+        render();
+      }
+    }, ms));
+    let t = DEAL.wall;
+    at(t, () => {
+      I.stage = "roll";
+      I.spin = setInterval(() => {
+        I.faces = [0, 0, 0].map(() => 1 + Math.floor(Math.random() * 6));
+        if (app.intro === I) render();
+      }, 110);
+    });
+    t += DEAL.roll;
+    at(t, () => {
+      clearInterval(I.spin);
+      I.stage = "break";
+      I.faces = (g.dice || [3, 2, 2]).slice();
+    });
+    t += DEAL.brk;
+    at(t, () => {
+      I.stage = "deal";
+    });
+    for (const s of steps) {
+      at(t, () => {
+        const from = s.back ? backStack(st, I.back) : frontStack(st, I.front);
+        if (s.back) {
+          I.back += 1;
+          I.flw[s.seat] += 1;
+        } else {
+          I.front += s.n;
+          I.given[s.seat] += s.n;
+        }
+        flyTiles(st, from, s.seat, s.n > 1 ? 2 : 1);
+      });
+      t += s.back ? DEAL.flower : DEAL.step;
+    }
+    at(t + DEAL.tail, () => endIntro());
+  }
+  function endIntro() {
+    const I = app.intro;
+    if (!I) return;
+    I.timers.forEach(clearTimeout);
+    clearInterval(I.spin);
+    app.intro = null;
+    render();
+  }
+  const breakStack = (st) => (ringSide(st.round.dealer) * 18 + (st.game.dice || [3, 2, 2]).reduce((a, b) => a + b, 0) % 18) % 72;
+  const frontStack = (st, taken) => (breakStack(st) + Math.floor(taken / 2)) % 72;
+  const backStack = (st, taken) => (breakStack(st) - 1 - Math.floor(taken / 2) + 72) % 72;
+  function stackRect(r, base) {
+    const T = 7, L = (100 - 2 * T) / 18;
+    const k = Math.floor(r / 18), j = r % 18, rel = ((4 - k) % 4 - base + 4) % 4;
+    if (rel === 0) return { x: T + (17 - j) * L, y: 100 - T, w: L, h: T };
+    if (rel === 3) return { x: 0, y: T + (17 - j) * L, w: T, h: L };
+    if (rel === 2) return { x: T + j * L, y: 0, w: L, h: T };
+    return { x: 100 - T, y: T + j * L, w: T, h: L };
+  }
+  function flyTiles(st, r, seat, count) {
+    if (reduceMotion) return;
+    const bd = document.querySelector(".board");
+    if (!bd) return;
+    const me = mySeat(), base = me < 0 ? 0 : me, rel = (seat - base + 4) % 4;
+    const B = bd.getBoundingClientRect();
+    const target = document.querySelector(rel === 0 ? me >= 0 ? ".hand" : ".board" : ["", ".p-right", ".p-top", ".p-left"][rel]);
+    const D = target ? target.getBoundingClientRect() : B;
+    const Th = THEMES[prefs.theme] || THEMES.classic;
+    for (let i = 0; i < count; i++) {
+      const R2 = stackRect((r + i) % 72, base);
+      const el = document.createElement("div");
+      el.className = "flyer";
+      const x = B.left + B.width * R2.x / 100, y = B.top + B.height * R2.y / 100;
+      el.style.cssText = "left:".concat(x, "px;top:").concat(y, "px;width:").concat(B.width * R2.w / 100, "px;height:").concat(B.height * R2.h / 100, "px;background:").concat(Th.back, ";transition-delay:").concat(i * 50, "ms");
+      document.body.appendChild(el);
+      const tx = D.left + D.width / 2 - x - B.width * R2.w / 200, ty = D.top + D.height / 2 - y - B.height * R2.h / 200;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        el.style.transform = "translate(".concat(tx, "px,").concat(ty, "px) scale(.85)");
+        el.style.opacity = "0.15";
+      }));
+      setTimeout(() => el.remove(), 600 + i * 50);
+    }
+  }
+  const PIPS = { 1: [[50, 50]], 2: [[28, 28], [72, 72]], 3: [[25, 25], [50, 50], [75, 75]], 4: [[28, 28], [72, 28], [28, 72], [72, 72]], 5: [[27, 27], [73, 27], [50, 50], [27, 73], [73, 73]], 6: [[28, 24], [72, 24], [28, 50], [72, 50], [28, 76], [72, 76]] };
+  const dieSVG = (n) => '<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="18" fill="#fbf7ec" stroke="#c9bfa5" stroke-width="3"/>'.concat(PIPS[n].map(([x, y]) => '<circle cx="'.concat(x, '" cy="').concat(y, '" r="').concat(n === 1 ? 13 : 9, '" fill="').concat(n === 1 || n === 4 ? "#c4271f" : "#1a1a1a", '"/>')).join(""), "</svg>");
+  function diceHTML(st) {
+    const I = app.intro;
+    if (!I || I.stage !== "roll" && I.stage !== "break" && I.stage !== "wall") return "";
+    if (I.stage === "wall") return '<div class="dice"><span class="cap">'.concat(esc(MJ.nameOf(st, st.round.dealer)), " deals · building the wall</span></div>");
+    const total = I.faces.reduce((a, b) => a + b, 0);
+    return '<div class="dice"><div class="dicerow">'.concat(I.faces.map((n) => '<span class="die '.concat(I.stage === "roll" ? "roll" : "", '">').concat(dieSVG(n), "</span>")).join(""), '</div>\n    <span class="cap">').concat(I.stage === "roll" ? "Rolling…" : "Rolled ".concat(total, " — the wall opens ").concat(total % 18 || 18, " stacks along ").concat(esc(MJ.nameOf(st, st.round.dealer)), "'s wall"), "</span></div>");
+  }
   function boardHTML(st, me) {
     const g = st.game;
     if (!g) return "";
     const T = 7, L = (100 - 2 * T) / 18;
-    const back = g.back || 0, front = g.front != null ? g.front : 144 - g.wall.length - back;
+    const I = app.intro;
+    const back = I ? I.back : g.back || 0, front = I ? I.front : g.front != null ? g.front : 144 - g.wall.length - back;
     const dice = (g.dice || [3, 2, 2]).reduce((a, b) => a + b, 0);
     const breakAt = (ringSide(st.round.dealer) * 18 + dice % 18) % 72;
     const nextFront = (breakAt + Math.floor(front / 2)) % 72;
@@ -2352,19 +2507,19 @@ if (typeof module !== "undefined") module.exports = MJ;
         w = T;
         h = L;
       }
-      stacks += '<i class="stk h'.concat(left).concat(r === nextFront && st.phase === "playing" ? " nx" : "", '" style="left:').concat(x.toFixed(2), "%;top:").concat(y.toFixed(2), "%;width:").concat(w.toFixed(2), "%;height:").concat(h.toFixed(2), "%;z-index:").concat(Math.round(y + h) + 1, '"></i>');
+      stacks += '<i class="stk h'.concat(left).concat(I ? I.stage === "break" && r === breakAt ? " brk" : "" : r === nextFront && st.phase === "playing" ? " nx" : "", '" style="left:').concat(x.toFixed(2), "%;top:").concat(y.toFixed(2), "%;width:").concat(w.toFixed(2), "%;height:").concat(h.toFixed(2), "%;z-index:").concat(Math.round(y + h) + 1, '"></i>');
     }
     const pile = (g.pile || []).filter((p) => !p.claimed);
     const lastP = g.pile && g.pile.length ? g.pile[g.pile.length - 1] : null;
     const pileHTML = pile.map((p) => tileHTML(p.t, p === lastP && st.phase === "playing" ? "last" : "")).join("");
-    const turnRel = st.phase === "playing" && g.stage === "discard" ? (g.turn - base + 4) % 4 : -1;
+    const turnRel = !I && st.phase === "playing" && g.stage === "discard" ? (g.turn - base + 4) % 4 : -1;
     const Th = THEMES[prefs.theme] || THEMES.classic;
-    return '<div class="bwrap"><div class="board" style="--wb:'.concat(Th.back, ";--wb2:").concat(Th.back2, ";--iv:").concat(prefs.theme === "midnight" ? "#cfd6e6" : Th.face, '" role="img" aria-label="Table: ').concat(g.wall.length, " tiles left in the wall, ").concat(pile.length, ' discards">\n    <div class="compass" aria-hidden="true"><span>').concat("東南西北"[st.round.prevailing], "</span><small>").concat(g.wall.length, " left · dice ").concat(dice, "</small></div>\n    ").concat(stacks).concat(turnRel >= 0 ? '<b class="turnbar r'.concat(turnRel, '"></b>') : "", '\n    <div class="center ').concat(pile.length > 70 ? "dense" : "", '">').concat(pileHTML, "</div>\n  </div></div>");
+    return '<div class="bwrap"><div class="board" style="--wb:'.concat(Th.back, ";--wb2:").concat(Th.back2, ";--iv:").concat(prefs.theme === "midnight" ? "#cfd6e6" : Th.face, '" role="img" aria-label="Table: ').concat(g.wall.length, " tiles left in the wall, ").concat(pile.length, ' discards">\n    ').concat(I ? "" : '<div class="compass" aria-hidden="true"><span>'.concat("東南西北"[st.round.prevailing], "</span><small>").concat(g.wall.length, " left · dice ").concat(dice, "</small></div>"), "\n    ").concat(diceHTML(st), "\n    ").concat(stacks).concat(turnRel >= 0 ? '<b class="turnbar r'.concat(turnRel, '"></b>') : "", '\n    <div class="center ').concat(pile.length > 70 ? "dense" : "", '">').concat(pileHTML, "</div>\n  </div></div>");
   }
   function tableHTML(st) {
     const g = st.game, me = mySeat(), R2 = relSeats(me);
     const host_off = NET === "db" && !isHost() && app.mode === "online" && Date.now() - (st.hostBeat || 0) > 5e4 && me >= 0;
-    const info = '<div class="info"><span><b>'.concat(MJ.WIND_NAMES[st.round.prevailing], "</b> round</span><span>Hand <b>").concat(st.round.handNo, "</b>").concat(st.round.streak ? " · dealer repeat " + st.round.streak : "", "</span><span>Wall <b>").concat(g ? g.wall.length : 0, "</b></span>\n    <span>").concat(esc(st.settings.currency)).concat(st.settings.perPoint, "/pt · min ").concat(st.settings.minFaan, ' faan</span>\n    <button data-act="scores" style="min-height:34px;font-size:13px;margin-left:auto">Scores</button>').concat(isHost() ? '<button data-act="endGame" style="min-height:34px;font-size:13px">End game</button>' : app.mode === "online" ? '<button data-act="leaveGame" style="min-height:34px;font-size:13px">Leave</button>' : "", "</div>");
+    const info = '<div class="info"><span><b>'.concat(MJ.WIND_NAMES[st.round.prevailing], "</b> round</span><span>Hand <b>").concat(st.round.handNo, "</b>").concat(st.round.streak ? " · dealer repeat " + st.round.streak : "", "</span><span>Wall <b>").concat(g ? app.intro ? 144 - app.intro.front - app.intro.back : g.wall.length : 0, "</b></span>\n    <span>").concat(esc(st.settings.currency)).concat(st.settings.perPoint, "/pt · min ").concat(st.settings.minFaan, ' faan</span>\n    <button data-act="scores" style="min-height:34px;font-size:13px;margin-left:auto">Scores</button>').concat(isHost() ? '<button data-act="endGame" style="min-height:34px;font-size:13px">End game</button>' : app.mode === "online" ? '<button data-act="leaveGame" style="min-height:34px;font-size:13px">Leave</button>' : "", "</div>");
     const arena = '<div class="arena">'.concat(oppHTML(st, R2.across, "across the table", "p-top")).concat(oppHTML(st, R2.left, "on your left", "p-left side")).concat(boardHTML(st, me)).concat(oppHTML(st, R2.right, "on your right", "p-right side"), "</div>");
     const log = g ? '<div class="log" aria-live="polite">'.concat(g.log.slice(-2).map(esc).join(" · "), "</div>") : "";
     return '<section class="table">\n    '.concat(NET === "relay" && app.mode === "online" && !isHost() && (app.hostOnline === false || app.relayOk === false) ? '<div class="banner"><span>'.concat(app.relayOk === false ? "Reconnecting…" : "The host has stepped away — the game continues when they reopen it.", "</span></div>") : "", "\n    ").concat(NET === "relay" && app.mode === "online" && isHost() && app.relayOk === false ? '<div class="banner"><span>Reconnecting to the game server…</span></div>' : "", "\n    ").concat(host_off ? '<div class="banner"><span>The host\'s browser seems to be away. Anyone can pick up hosting and the game continues.</span><button class="gold" data-act="takeover">Take over hosting</button></div>' : "", "\n    ").concat(info).concat(arena).concat(log, "\n    ").concat(actionBarHTML(st, me), "\n    ").concat(me >= 0 ? mineHTML(st, me) : watchHTML(st), "\n  </section>");
@@ -2382,6 +2537,7 @@ if (typeof module !== "undefined") module.exports = MJ;
     }
     if (!g || st.phase !== "playing" || me < 0) return "";
     const busy = !!app.pending;
+    if (app.intro) return '<div class="bar"><div class="row"><span class="msg">'.concat(app.intro.stage === "deal" ? "Dealing the tiles…" : app.intro.stage === "wall" ? "The wall is built." : "Rolling the dice to break the wall…", '</span><button data-act="skipDeal" style="margin-left:auto;flex:0 0 auto">Skip</button></div></div>');
     if (g.stage === "claim" && g.claim) {
       const o = g.claim.opts[me];
       if (o && !g.claim.resp[me]) {
@@ -2415,6 +2571,12 @@ if (typeof module !== "undefined") module.exports = MJ;
     const myTurn = st.phase === "playing" && g.stage === "discard" && g.turn === me;
     const drawnLast = myTurn && g.drawn && hand[hand.length - 1] === g.drawn;
     if (app.sel && hand[app.sel.i] !== app.sel.t) app.sel = null;
+    const I = app.intro;
+    if (I) {
+      const shown = hand.slice(0, Math.min(I.given[me], hand.length));
+      const fl = g.flowers[me].slice(0, I.flw[me]);
+      return '<div class="mine"><div class="row" style="justify-content:space-between"><span>'.concat(seatTag(st, me), " <b>").concat(esc(st.seats[me].name), '</b> <span class="note">(you)</span></span><span class="money ').concat(moneyCls(st.balances[me]), '"><b>').concat(fmtMoney(st.balances[me], true), "</b></span></div>\n      ").concat(fl.length ? '<div class="row" style="gap:4px">'.concat(fl.map((t) => tileHTML(t, "sm")).join(""), "</div>") : "", '\n      <div class="hand ').concat(prefs.size === "l" ? "wrap" : "", '">').concat(shown.map((t) => tileHTML(t)).join("") || '<span class="note">Your tiles are on the way…</span>', "</div></div>");
+    }
     const tiles = hand.map((t, i) => tileHTML(t, (app.sel && app.sel.i === i ? "sel" : "") + (drawnLast && i === hand.length - 1 ? " gapl" : ""), 'data-act="tile" data-i="'.concat(i, '"'))).join("");
     const exposed = g.melds[me].length || g.flowers[me].length ? '<div class="row" style="gap:4px">'.concat(g.melds[me].map((m) => meldHTML(m, "sm")).join("")).concat(g.flowers[me].map((t) => tileHTML(t, "sm")).join(""), "</div>") : "";
     return '<div class="mine">\n    <div class="row" style="justify-content:space-between"><span>'.concat(seatTag(st, me), " <b>").concat(esc(st.seats[me].name), '</b> <span class="note">(you)</span></span><span class="money ').concat(moneyCls(st.balances[me]), '"><b>').concat(fmtMoney(st.balances[me], true), "</b></span></div>\n    ").concat(exposed, '\n    <div class="hand ').concat(prefs.size === "l" ? "wrap" : "", '">').concat(tiles, "</div>\n    ").concat(meterHTML(st, me), "\n  </div>");
@@ -2543,7 +2705,7 @@ if (typeof module !== "undefined") module.exports = MJ;
     }).join("");
     prefs.theme = cur;
     const pill = (key, val, label) => '<button data-act="pref" data-k="'.concat(key, '" data-v="').concat(val, '" aria-pressed="').concat(String(prefs[key]) === String(val), '">').concat(label, "</button>");
-    return '<button class="x" data-act="close">Done</button><h2>Your tiles</h2><p class="note">Only changes what you see — everyone picks their own.</p>\n    <div class="themes">'.concat(themes, '</div>\n    <div class="set"><span>Tile faces</span><div class="opts">').concat(pill("face", "trad", FACES.trad)).concat(pill("face", "easy", FACES.easy), '</div></div>\n    <div class="set"><span>Corner numbers on traditional tiles</span><div class="opts">').concat(pill("labels", true, "On")).concat(pill("labels", false, "Off"), '</div></div>\n    <div class="set"><span>Tile size</span><div class="opts">').concat(Object.entries(SIZES).map(([k, v]) => pill("size", k, v[0])).join(""), '</div></div>\n    <div class="row" style="gap:3px">').concat(["m1", "m5", "m9", "p1", "p8", "s1", "s9", "w3", "d2", "f1", "x3"].map((t) => tileHTML(t)).join("")).concat(tileHTML(null), "</div>");
+    return '<button class="x" data-act="close">Done</button><h2>Your tiles</h2><p class="note">Only changes what you see — everyone picks their own.</p>\n    <div class="themes">'.concat(themes, '</div>\n    <div class="set"><span>Tile faces</span><div class="opts">').concat(pill("face", "trad", FACES.trad)).concat(pill("face", "easy", FACES.easy), '</div></div>\n    <div class="set"><span>Corner numbers on traditional tiles</span><div class="opts">').concat(pill("labels", true, "On")).concat(pill("labels", false, "Off"), '</div></div>\n    <div class="set"><span>Show the dice roll and deal at the start of each hand</span><div class="opts">').concat(pill("dealAnim", true, "On")).concat(pill("dealAnim", false, "Off"), '</div></div>\n    <div class="set"><span>Tile size</span><div class="opts">').concat(Object.entries(SIZES).map(([k, v]) => pill("size", k, v[0])).join(""), '</div></div>\n    <div class="row" style="gap:3px">').concat(["m1", "m5", "m9", "p1", "p8", "s1", "s9", "w3", "d2", "f1", "x3"].map((t) => tileHTML(t)).join("")).concat(tileHTML(null), "</div>");
   }
   const RULE_EX = [
     { f: 1, name: "Common hand", why: "Four chows (runs) plus any pair.", g: ["m1 m2 m3", "p4 p5 p6", "s7 s8 s9", "m6 m7 m8", "p2 p2"], check: "Common hand (all chows)" },
@@ -2713,6 +2875,8 @@ if (typeof module !== "undefined") module.exports = MJ;
       case "showResult":
         app.modal = null;
         return render();
+      case "skipDeal":
+        return endIntro();
       case "close":
         app.modal = null;
         return render();
@@ -2723,7 +2887,7 @@ if (typeof module !== "undefined") module.exports = MJ;
       case "pref": {
         const k = b.dataset.k;
         let v = b.dataset.v;
-        if (k === "labels") v = v === "true";
+        if (k === "labels" || k === "dealAnim") v = v === "true";
         prefs[k] = v;
         stylePrefsChanged();
         return render();
