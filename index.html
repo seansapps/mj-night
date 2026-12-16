@@ -1963,8 +1963,142 @@ if (typeof module !== "undefined") module.exports = MJ;
       return "<h3>".concat(f, ' faan</h3><div class="rxg">').concat(list.map((e) => card(e, "+" + f)).join(""), "</div>");
     }).join("");
     return '<button class="x" data-act="close">Close</button><div class="rules">\n  <h2>Hong Kong rules</h2>\n  <h3>Winning shape</h3>\n  <p>Four sets plus a pair. A <b>chow</b> is a run of three in one suit, a <b>pung</b> is three alike, and a <b>kong</b> is four alike (you draw a replacement tile).</p>\n  <div class="rxt"><span class="meld">'.concat("m2 m3 m4".split(" ").map((t) => tileHTML2(t, "rt")).join(""), '</span><span class="meld">').concat("p6 p6 p6".split(" ").map((t) => tileHTML2(t, "rt")).join(""), '</span><span class="meld">').concat("s9 s9 s9 s9".split(" ").map((t) => tileHTML2(t, "rt")).join(""), '</span><span class="meld">').concat("w2 w2".split(" ").map((t) => tileHTML2(t, "rt")).join(""), '</span></div>\n  <p class="note">Chow · pung · kong · pair</p>\n  <p>Claim a discard for Pung or Kong from anyone, but Chow only from the player on your left. Mahjong beats Pung beats Chow; if two players can win on the same tile, the next in turn takes it. Flowers are set aside and replaced from the back of the wall. The dealer stays on a win or a draw. Only legal moves are ever offered.</p>\n  <p>This table: at least <b>').concat(s.minFaan, " faan</b> to win, capped at <b>").concat(s.maxFaan, "</b>.</p>\n  <h3>Bonuses for how you win (1 faan each)</h3>\n  <p><b>Self-drawn</b>: you draw the winning tile yourself. <b>Concealed hand</b>: you never claimed a discard (concealed kongs are fine). <b>No flowers</b>: you collected none. <b>Last tile</b>: you won on the final tile of the wall or the final discard. <b>Kong replacement</b>: the replacement tile after a kong wins. <b>Robbing a kong</b>: you win on the tile someone adds to their pung.</p>\n  ").concat(byF, '\n  <h2 style="margin-top:18px">Special high-value hands</h2>\n  <p>These are <b>limit hands</b>: worth the full ').concat(s.maxFaan, " faan no matter what else is in them (").concat(fmtPts(lim), " points, ").concat(fmtMoney2(lim * s.perPoint), ' off a discard at this table). Rare, and worth going for.</p>\n  <div class="rxg">').concat(LIMIT_EX.map((e) => card(e, "Limit")).join(""), "</div>\n  <h3>Paying</h3>\n  <p>Points by faan (").concat(s.table === "full" ? "full-spicy" : "half-spicy", "): ").concat([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].filter((f) => f <= s.maxFaan).map((f) => f + "→" + MJ.points(f, s)).join(", "), ". Win off a discard: ").concat(s.payMode === "full" ? "the discarder pays all the points" : "the discarder pays half, the other two a quarter each", ". Self-drawn: each other player pays half the points. Money = points × ").concat(esc(s.currency)).concat(s.perPoint, '.</p>\n  <p class="note">Faan add up: a hand can score several patterns at once. House rules vary between families; this follows common Hong Kong old-style scoring.</p></div>');
+  }, showErr2 = function(where, err) {
+    const msg = err && (err.message || err.reason || err) || "unknown error";
+    const line = err && err.stack ? String(err.stack).split("\n").slice(0, 2).join(" | ") : "";
+    toast2("Problem (" + where + "): " + String(msg).slice(0, 160) + (line ? " — " + line.slice(0, 160) : ""));
+    console.error(where, err);
+  }, onClick2 = function(e) {
+    const t0 = e.target && e.target.nodeType === 3 ? e.target.parentNode : e.target;
+    const b = t0 && t0.closest ? t0.closest("[data-act]") : null;
+    if (!b) {
+      if (t0 && t0.classList && t0.classList.contains("modal") && app.modal) {
+        app.modal = null;
+        render2();
+      }
+      return;
+    }
+    const act = b.dataset.act, st = S();
+    switch (act) {
+      case "create":
+        return createRoom();
+      case "join":
+        return joinRoom($("#code").value);
+      case "rejoin":
+        return joinRoom(prefs.lastRoom);
+      case "local":
+        return startLocal2();
+      case "copy": {
+        try {
+          navigator.clipboard.writeText(st.code).then(() => toast2("Code copied"), () => toast2("Code: " + st.code));
+        } catch (er) {
+          toast2("Code: " + st.code);
+        }
+        return;
+      }
+      case "leaveGame":
+        app.modal = "leaveConfirm";
+        return render2();
+      case "leaveYes": {
+        app.modal = null;
+        if (NET === "relay") relayPub2(R.base + "/in", { type: "intent", pid, seq: Math.max(app.seq, st && st.acks[pid] || 0) + 1, action: { type: "leave" } });
+        else send({ type: "leave" });
+        setTimeout(() => {
+          cleanup2();
+          render2();
+        }, NET === "relay" ? 400 : 1500);
+        return;
+      }
+      case "takeSeat":
+        return send({ type: "takeSeat", seat: +b.dataset.seat, name: prefs.name });
+      case "leave": {
+        if (st && st.phase === "lobby") send({ type: "leave" });
+        if (app.mode === "online" && isHost() && st.phase !== "lobby" && st.phase !== "gameOver") {
+          toast2("You are hosting — end the game first, or others will need to take over.");
+        }
+        cleanup2();
+        render2();
+        return;
+      }
+      case "set":
+        return send({ type: "settings", settings: { [b.dataset.k]: b.dataset.v } });
+      case "kick":
+        return send({ type: "kick", seat: +b.dataset.seat });
+      case "swap":
+        return send({ type: "swapSeat", from: +b.dataset.seat, to: (+b.dataset.seat + 1) % 4 });
+      case "start":
+        app.modal = null;
+        return send({ type: "start" });
+      case "toLobby":
+        app.modal = null;
+        return send({ type: "toLobby" });
+      case "endGame":
+        app.modal = null;
+        return send({ type: "endGame" });
+      case "next":
+        app.modal = null;
+        return send({ type: "next" });
+      case "takeover": {
+        if (!st) return;
+        becomeHost2(st);
+        hostChanged2();
+        toast2("You are now hosting this game.");
+        return;
+      }
+      case "tile": {
+        const i = +b.dataset.i, me = mySeat(), g = st.game;
+        const t = g.hands[me][i];
+        const myTurn = st.phase === "playing" && g.stage === "discard" && g.turn === me;
+        if (app.sel && app.sel.i === i && myTurn && !app.pending) {
+          app.sel = null;
+          return send({ type: "discard", t });
+        }
+        app.sel = app.sel && app.sel.i === i ? null : { i, t };
+        return render2();
+      }
+      case "discard": {
+        if (!app.sel) return;
+        const t = app.sel.t;
+        app.sel = null;
+        return send({ type: "discard", t });
+      }
+      case "selfWin":
+        app.sel = null;
+        return send({ type: "selfWin" });
+      case "kong":
+        app.sel = null;
+        return send({ type: "kong", t: b.dataset.t });
+      case "claim":
+        return send({ type: "claim", claim: b.dataset.c, k: b.dataset.k != null ? +b.dataset.k : void 0 });
+      case "appearance":
+      case "rules":
+      case "scores":
+        app.modal = act;
+        return render2();
+      case "peek":
+        app.modal = "hideResult";
+        return render2();
+      case "showResult":
+        app.modal = null;
+        return render2();
+      case "close":
+        app.modal = null;
+        return render2();
+      case "theme":
+        prefs.theme = b.dataset.v;
+        stylePrefsChanged2();
+        return render2();
+      case "pref": {
+        const k = b.dataset.k;
+        let v = b.dataset.v;
+        if (k === "labels") v = v === "true";
+        prefs[k] = v;
+        stylePrefsChanged2();
+        return render2();
+      }
+    }
   };
-  var applySize = applySize2, dotColor = dotColor2, glyph = glyph2, dotArt = dotArt2, stickArt = stickArt2, birdArt = birdArt2, whiteDragon = whiteDragon2, tradContent = tradContent2, easyContent = easyContent2, cornerLabel = cornerLabel2, faceDecor = faceDecor2, backArt = backArt2, tileSVG = tileSVG2, tileHTML = tileHTML2, toast = toast2, fmtMoney = fmtMoney2, markPresent = markPresent2, markGone = markGone2, checkAway = checkAway2, hostApply = hostApply2, hostChanged = hostChanged2, scheduleBots = scheduleBots2, publish = publish2, becomeHost = becomeHost2, stepDown = stepDown2, loadMqtt = loadMqtt2, relaySub = relaySub2, relayPub = relayPub2, relayClose = relayClose2, relayOnConnect = relayOnConnect2, viewFor = viewFor2, relayPresence = relayPresence2, relaySendTo = relaySendTo2, relayBroadcastNow = relayBroadcastNow2, relayBroadcast = relayBroadcast2, relayCheckTaken = relayCheckTaken2, relayHello = relayHello2, genCode = genCode2, cleanup = cleanup2, onRoomState = onRoomState2, subscribeRoom = subscribeRoom2, startLocal = startLocal2, readName = readName2, stylePrefsChanged = stylePrefsChanged2, render = render2, homeHTML = homeHTML2, payoutRows = payoutRows2, lobbyHTML = lobbyHTML2, relSeats = relSeats2, seatTag = seatTag2, oppHTML = oppHTML2, boardHTML = boardHTML2, tableHTML = tableHTML2, watchHTML = watchHTML2, actionBarHTML = actionBarHTML2, mineHTML = mineHTML2, waitRows = waitRows2, meterHTML = meterHTML2, renderModal = renderModal2, resultHTML = resultHTML2, gameOverHTML = gameOverHTML2, scoresHTML = scoresHTML2, appearanceHTML = appearanceHTML2, rulesHTML = rulesHTML2;
+  var applySize = applySize2, dotColor = dotColor2, glyph = glyph2, dotArt = dotArt2, stickArt = stickArt2, birdArt = birdArt2, whiteDragon = whiteDragon2, tradContent = tradContent2, easyContent = easyContent2, cornerLabel = cornerLabel2, faceDecor = faceDecor2, backArt = backArt2, tileSVG = tileSVG2, tileHTML = tileHTML2, toast = toast2, fmtMoney = fmtMoney2, markPresent = markPresent2, markGone = markGone2, checkAway = checkAway2, hostApply = hostApply2, hostChanged = hostChanged2, scheduleBots = scheduleBots2, publish = publish2, becomeHost = becomeHost2, stepDown = stepDown2, loadMqtt = loadMqtt2, relaySub = relaySub2, relayPub = relayPub2, relayClose = relayClose2, relayOnConnect = relayOnConnect2, viewFor = viewFor2, relayPresence = relayPresence2, relaySendTo = relaySendTo2, relayBroadcastNow = relayBroadcastNow2, relayBroadcast = relayBroadcast2, relayCheckTaken = relayCheckTaken2, relayHello = relayHello2, genCode = genCode2, cleanup = cleanup2, onRoomState = onRoomState2, subscribeRoom = subscribeRoom2, startLocal = startLocal2, readName = readName2, stylePrefsChanged = stylePrefsChanged2, render = render2, homeHTML = homeHTML2, payoutRows = payoutRows2, lobbyHTML = lobbyHTML2, relSeats = relSeats2, seatTag = seatTag2, oppHTML = oppHTML2, boardHTML = boardHTML2, tableHTML = tableHTML2, watchHTML = watchHTML2, actionBarHTML = actionBarHTML2, mineHTML = mineHTML2, waitRows = waitRows2, meterHTML = meterHTML2, renderModal = renderModal2, resultHTML = resultHTML2, gameOverHTML = gameOverHTML2, scoresHTML = scoresHTML2, appearanceHTML = appearanceHTML2, rulesHTML = rulesHTML2, showErr = showErr2, onClick = onClick2;
   const $ = (s) => document.querySelector(s);
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const store = {
@@ -2520,133 +2654,15 @@ if (typeof module !== "undefined") module.exports = MJ;
     { name: "Earth's blessing", why: "Winning on the dealer's very first discard, before anyone has claimed anything." }
   ];
   const exTiles = (ex) => (ex.g || []).map((grp) => '<span class="meld">'.concat(grp.split(" ").map((t) => tileHTML2(t, "rt")).join(""), "</span>")).join("");
+  window.addEventListener("error", (e) => {
+    if (!/Setting up/.test(($("#app") || {}).textContent || "")) showErr2("page", e.error || e.message);
+  });
+  window.addEventListener("unhandledrejection", (e) => showErr2("action", e.reason));
   document.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-act]");
-    if (!b) {
-      if (e.target.classList && e.target.classList.contains("modal") && app.modal) {
-        app.modal = null;
-        render2();
-      }
-      return;
-    }
-    const act = b.dataset.act, st = S();
-    switch (act) {
-      case "create":
-        return createRoom();
-      case "join":
-        return joinRoom($("#code").value);
-      case "rejoin":
-        return joinRoom(prefs.lastRoom);
-      case "local":
-        return startLocal2();
-      case "copy": {
-        try {
-          navigator.clipboard.writeText(st.code).then(() => toast2("Code copied"), () => toast2("Code: " + st.code));
-        } catch (er) {
-          toast2("Code: " + st.code);
-        }
-        return;
-      }
-      case "leaveGame":
-        app.modal = "leaveConfirm";
-        return render2();
-      case "leaveYes": {
-        app.modal = null;
-        if (NET === "relay") relayPub2(R.base + "/in", { type: "intent", pid, seq: Math.max(app.seq, st && st.acks[pid] || 0) + 1, action: { type: "leave" } });
-        else send({ type: "leave" });
-        setTimeout(() => {
-          cleanup2();
-          render2();
-        }, NET === "relay" ? 400 : 1500);
-        return;
-      }
-      case "takeSeat":
-        return send({ type: "takeSeat", seat: +b.dataset.seat, name: prefs.name });
-      case "leave": {
-        if (st && st.phase === "lobby") send({ type: "leave" });
-        if (app.mode === "online" && isHost() && st.phase !== "lobby" && st.phase !== "gameOver") {
-          toast2("You are hosting — end the game first, or others will need to take over.");
-        }
-        cleanup2();
-        render2();
-        return;
-      }
-      case "set":
-        return send({ type: "settings", settings: { [b.dataset.k]: b.dataset.v } });
-      case "kick":
-        return send({ type: "kick", seat: +b.dataset.seat });
-      case "swap":
-        return send({ type: "swapSeat", from: +b.dataset.seat, to: (+b.dataset.seat + 1) % 4 });
-      case "start":
-        app.modal = null;
-        return send({ type: "start" });
-      case "toLobby":
-        app.modal = null;
-        return send({ type: "toLobby" });
-      case "endGame":
-        app.modal = null;
-        return send({ type: "endGame" });
-      case "next":
-        app.modal = null;
-        return send({ type: "next" });
-      case "takeover": {
-        if (!st) return;
-        becomeHost2(st);
-        hostChanged2();
-        toast2("You are now hosting this game.");
-        return;
-      }
-      case "tile": {
-        const i = +b.dataset.i, me = mySeat(), g = st.game;
-        const t = g.hands[me][i];
-        const myTurn = st.phase === "playing" && g.stage === "discard" && g.turn === me;
-        if (app.sel && app.sel.i === i && myTurn && !app.pending) {
-          app.sel = null;
-          return send({ type: "discard", t });
-        }
-        app.sel = app.sel && app.sel.i === i ? null : { i, t };
-        return render2();
-      }
-      case "discard": {
-        if (!app.sel) return;
-        const t = app.sel.t;
-        app.sel = null;
-        return send({ type: "discard", t });
-      }
-      case "selfWin":
-        app.sel = null;
-        return send({ type: "selfWin" });
-      case "kong":
-        app.sel = null;
-        return send({ type: "kong", t: b.dataset.t });
-      case "claim":
-        return send({ type: "claim", claim: b.dataset.c, k: b.dataset.k != null ? +b.dataset.k : void 0 });
-      case "appearance":
-      case "rules":
-      case "scores":
-        app.modal = act;
-        return render2();
-      case "peek":
-        app.modal = "hideResult";
-        return render2();
-      case "showResult":
-        app.modal = null;
-        return render2();
-      case "close":
-        app.modal = null;
-        return render2();
-      case "theme":
-        prefs.theme = b.dataset.v;
-        stylePrefsChanged2();
-        return render2();
-      case "pref": {
-        const k = b.dataset.k;
-        let v = b.dataset.v;
-        if (k === "labels") v = v === "true";
-        prefs[k] = v;
-        stylePrefsChanged2();
-        return render2();
-      }
+    try {
+      onClick2(e);
+    } catch (err) {
+      showErr2("tap", err);
     }
   });
   document.addEventListener("change", (e) => {
