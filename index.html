@@ -183,6 +183,22 @@ h2{font-size:20px;margin:0 0 10px}
  .arw{display:inline}
 }
 .yours{display:grid;gap:4px}
+.tour-block{position:fixed;top:0;right:0;bottom:0;left:0;z-index:60}
+.tour-dim{position:fixed;top:0;right:0;bottom:0;left:0;z-index:61;background:rgba(0,0,0,.6);pointer-events:none}
+.tour-spot{position:fixed;z-index:61;border-radius:12px;box-shadow:0 0 0 3px var(--brass),0 0 0 9999px rgba(0,0,0,.6);pointer-events:none;transition:all .25s ease}
+.tour-card{position:fixed;z-index:62;background:#123d2f;border:1px solid var(--brass);border-radius:14px;padding:14px;display:grid;gap:6px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.tour-card b{font-size:17px}.tour-card p{margin:0;color:var(--ink);font-size:15px}
+.tour-card .row{margin-top:6px}.tour-card .skip{margin-left:auto}
+.coach{display:flex;gap:10px;align-items:flex-start;background:#f4ead2;color:#2a1d05;border-radius:14px;padding:10px 12px;font-size:15px;line-height:1.45}
+.coach .cico{flex:none;width:26px;line-height:0}.coach .cico svg{width:100%;height:auto}
+.coach b{color:#7a1d12}
+.coach ul{margin:6px 0;padding-left:18px}.coach li{margin:2px 0}
+.coach button{color:#2a1d05}
+.coach.expl{background:#f4ead2}
+.grps{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}
+.grp{display:grid;justify-items:center;gap:2px}.grp small{font-size:12px;color:#5a4a2a}
+.tile.hint svg{filter:drop-shadow(0 0 5px #ffd24d) drop-shadow(0 0 3px #ffd24d)}
+.tile.hint{transform:translateY(-6px)}
 .flyer.face{background:none!important;box-shadow:none;line-height:0;transition:transform .42s cubic-bezier(.3,.7,.3,1),opacity .8s ease-in}
 .flyer.face svg{width:100%;height:auto;display:block;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}
 .tile.arrive{animation:arrive .5s ease both}
@@ -1225,6 +1241,7 @@ const MJ = (() => {
     shanten,
     points,
     TABLES,
+    chooseDiscard,
     newRoom,
     defaultSettings,
     act,
@@ -2083,6 +2100,8 @@ if (typeof module !== "undefined") module.exports = MJ;
     app.pending = 0;
     app.modal = null;
     app.connected = false;
+    app.tutorial = null;
+    app.tour = null;
   }
   function onRoomState(st) {
     app.st = st;
@@ -2223,6 +2242,230 @@ if (typeof module !== "undefined") module.exports = MJ;
     app.busy = "";
     render();
   }
+  const TOUR = [
+    { screen: "home", title: "Welcome to Mahjong Night", text: "This quick tour shows what each button does. Use Next and Back to move through it, or Skip to leave at any time." },
+    { screen: "home", sel: "label[for=nm]", title: "Your name", text: "Type the name other players will see. Your tile style is saved under this name, so use the same name on every device." },
+    { screen: "home", sel: "[data-act=create]", title: "Create a room", text: "Makes a table with a 4-letter room code to share with family. You become the host: the game runs on your screen, so keep it open while you play." },
+    { screen: "home", sel: ".join", title: "Join a room", text: "Got a code from someone? Type it here and tap Join. If a game is already going, you can take over a seat a bot is playing." },
+    { screen: "home", sel: "[data-act=local]", title: "Practice", text: "Play right away against three bots. Nothing is saved and nobody else is involved." },
+    { screen: "home", sel: "[data-act=appearance]", title: "Tiles", text: "Pick a tile style and size, switch to easy-read faces with numbers and words, and turn the animations on or off. This only changes your own screen." },
+    { screen: "home", sel: "[data-act=rules]", title: "Rules", text: "The full Hong Kong scoring guide, with an example hand for every pattern and the special high-value hands." },
+    { screen: "lobby", sel: "[data-tour=seats]", title: "The lobby: seats", text: "After you create a room, everyone who joins shows up here. Seat order is turn order. The host can tap Move to reorder players, and bots fill any empty seats. A dice roll at the start decides who is East and deals first." },
+    { screen: "lobby", sel: "[data-tour=money]", title: "Play money per point", text: "Pick a currency and how much each point is worth. After every hand, the game works out who pays whom." },
+    { screen: "lobby", sel: "[data-tour=minFaan]", title: "Minimum faan to win", text: "Faan are the scoring units for special features in a hand. Classic Hong Kong needs 3 faan to win. Choose 0 so beginners can win with any complete hand." },
+    { screen: "lobby", sel: "[data-tour=maxFaan]", title: "Faan limit", text: 'The most a hand can be worth. Rare "limit hands" like Thirteen Orphans score this maximum.' },
+    { screen: "lobby", sel: "[data-tour=table]", title: "Payout table", text: "How faan turn into points. Half-spicy doubles up to 4 faan, then grows more slowly. Full-spicy keeps doubling, so big hands pay a lot more." },
+    { screen: "lobby", sel: "[data-tour=payMode]", title: "Who pays on a discard win", text: "If someone wins off your discard: either you pay everything, or you pay half and the other two pay a quarter each. A self-drawn win is always split three ways." },
+    { screen: "lobby", sel: "[data-tour=rounds]", title: "Game length", text: "One round of East is about 4 or more hands, because each player deals at least once. A full game goes through all four winds." },
+    { screen: "lobby", sel: ".pay", title: "Payout preview", text: "This shows what a hand is worth with your current settings, both for a win off a discard and for a self-drawn win." },
+    { screen: "lobby", sel: "[data-act=start]", title: "Start the game", text: "Only the host sees this button. Tapping it rolls for East, builds the wall, rolls again to pick where the wall opens, and deals the tiles." },
+    { screen: "lobby", final: true, title: "You're ready", text: "Want to play one coached practice round? A coach panel explains the goal and suggests what to do on each turn until someone wins, then shows how the winning hand was scored." }
+  ];
+  function keepTypedName() {
+    const nm = $("#nm");
+    if (nm && nm.value.trim() && nm.value.trim() !== prefs.name) {
+      prefs.name = nm.value.trim().slice(0, 18);
+      savePrefs();
+    }
+  }
+  function startTour() {
+    keepTypedName();
+    app.tour = { i: 0 };
+    if (app.mode) {
+      cleanup();
+    }
+    render();
+  }
+  function tourGo(i) {
+    keepTypedName();
+    if (i < 0) i = 0;
+    app.tour.i = i;
+    const step = TOUR[i];
+    if (step.screen === "lobby" && !(app.mode === "local" && S() && S().phase === "lobby")) startTutorialRoom();
+    if (step.screen === "home" && app.mode) {
+      const t = app.tour;
+      cleanup();
+      app.tour = t;
+    }
+    render();
+  }
+  function endTour() {
+    app.tour = null;
+    document.querySelectorAll(".tour-layer").forEach((e) => e.remove());
+    render();
+  }
+  function startTutorialRoom() {
+    const nm = $("#nm");
+    const name = (nm && nm.value || prefs.name || "You").trim().slice(0, 18) || "You";
+    if (nm && nm.value.trim()) {
+      prefs.name = name;
+      savePrefs();
+    }
+    const keepTour = app.tour;
+    cleanup();
+    app.tour = keepTour;
+    app.mode = "local";
+    app.code = "PRACTICE";
+    const st = MJ.newRoom("PRACTICE", pid, name);
+    host.st = st;
+    app.st = st;
+  }
+  function startTutorialRound() {
+    if (!(app.mode === "local" && host.st)) startTutorialRoom();
+    app.tour = null;
+    document.querySelectorAll(".tour-layer").forEach((e) => e.remove());
+    app.tutorial = { seen: {} };
+    hostApply(pid, { type: "settings", settings: { minFaan: 0 } });
+    hostApply(pid, { type: "start" });
+  }
+  function drawTour() {
+    document.querySelectorAll(".tour-layer").forEach((e) => e.remove());
+    if (!app.tour) return;
+    const step = TOUR[app.tour.i];
+    const target = step.sel ? document.querySelector(step.sel) : null;
+    if (target && target.scrollIntoView) {
+      try {
+        target.scrollIntoView({ block: "center" });
+      } catch (e) {
+        target.scrollIntoView();
+      }
+    }
+    const wrap = document.createElement("div");
+    wrap.className = "tour-layer";
+    const n = TOUR.length;
+    const btns = step.final ? '<button class="primary" data-act="tutRound">Play a coached round</button><button data-act="tourEnd">Not now</button>' : "".concat(app.tour.i ? '<button data-act="tourBack">Back</button>' : "", '<button class="primary" data-act="tourNext">').concat(app.tour.i === n - 2 ? "Finish" : "Next", '</button><button data-act="tourEnd" class="skip">Skip</button>');
+    wrap.innerHTML = '<div class="tour-block"></div>'.concat(target ? '<div class="tour-spot"></div>' : '<div class="tour-dim"></div>', '\n    <div class="tour-card" role="dialog" aria-live="polite"><span class="note">').concat(app.tour.i + 1, " of ").concat(n, "</span><b>").concat(esc(step.title), "</b><p>").concat(esc(step.text), '</p><div class="row">').concat(btns, "</div></div>");
+    document.body.appendChild(wrap);
+    placeTour();
+  }
+  function placeTour() {
+    if (!app.tour) return;
+    const step = TOUR[app.tour.i];
+    const target = step.sel ? document.querySelector(step.sel) : null;
+    const spot = document.querySelector(".tour-spot"), card = document.querySelector(".tour-card");
+    if (!card) return;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const cw = Math.min(360, vw - 24);
+    card.style.width = cw + "px";
+    if (target && spot) {
+      const R2 = target.getBoundingClientRect(), pad = 6;
+      spot.style.cssText = "left:".concat(R2.left - pad, "px;top:").concat(R2.top - pad, "px;width:").concat(R2.width + pad * 2, "px;height:").concat(R2.height + pad * 2, "px");
+      const ch = card.offsetHeight || 180;
+      let top = R2.bottom + 14;
+      if (top + ch > vh - 10) top = Math.max(10, R2.top - ch - 14);
+      card.style.left = Math.max(12, Math.min(vw - cw - 12, R2.left + R2.width / 2 - cw / 2)) + "px";
+      card.style.top = top + "px";
+    } else {
+      card.style.left = (vw - cw) / 2 + "px";
+      card.style.top = Math.max(20, vh / 2 - (card.offsetHeight || 180) / 2) + "px";
+    }
+  }
+  window.addEventListener("scroll", placeTour, { passive: true });
+  window.addEventListener("resize", placeTour);
+  const FAAN_WHY = [
+    ["Self-drawn", "the winning tile was drawn from the wall, not taken from a discard"],
+    ["Concealed hand", "no discards were claimed: every set was built from the winner's own draws"],
+    ["No flowers", "no flower or season tiles were collected"],
+    ["Own flower", "a flower or season numbered like the winner's seat (East 1, South 2, West 3, North 4)"],
+    ["Full set", "all four flowers or all four seasons"],
+    ["Common hand", "all four sets are chows (runs)"],
+    ["All pungs", "all four sets are pungs or kongs"],
+    ["Four concealed pungs", "four pungs all made from your own draws"],
+    ["Mixed one suit", "only one suit plus honours (winds/dragons)"],
+    ["Pure one suit", "every tile from a single suit"],
+    ["Red dragon", "a pung of red dragons"],
+    ["Green dragon", "a pung of green dragons"],
+    ["White dragon", "a pung of white dragons"],
+    ["Seat wind", "a pung of the winner's own seat wind"],
+    ["Prevailing wind", "a pung of the round's wind"],
+    ["Small three dragons", "two dragon pungs plus a pair of the third"],
+    ["Great three dragons", "pungs of all three dragons"],
+    ["Small four winds", "three wind pungs plus a pair of the fourth"],
+    ["Mixed terminals", "only 1s, 9s and honours"],
+    ["Win on last tile", "won with the very last tile of the wall"],
+    ["Win on last discard", "won on the final discard"],
+    ["Win on kong replacement", "the replacement tile after a kong completed the hand"],
+    ["Robbing the kong", "won on the tile someone added to their pung"]
+  ];
+  const whyFaan = (name) => {
+    const f = FAAN_WHY.find(([k]) => name.indexOf(k) === 0);
+    return f ? f[1] : "";
+  };
+  const TIPS = [
+    "Players take turns counter-clockwise: draw one tile, then discard one. Watch the middle: you can claim the newest discard.",
+    "Pung = three of a kind, claimable from anyone. Chow = a run of three in one suit, claimable only from the player on your left.",
+    "Honour tiles (winds and dragons) can only make pungs, never runs. A lone honour is often a good first discard.",
+    "The Hand value panel under your tiles shows how close you are. 'Ready' means one tile away from winning.",
+    "Flower and season tiles are set aside the moment you draw them, and you get a replacement from the far end of the wall.",
+    "Claiming a discard speeds you up but reveals that set, and you lose the 1-faan concealed-hand bonus."
+  ];
+  function coachHTML(st, me) {
+    const T = app.tutorial;
+    if (!T || me < 0 || !st.game) return "";
+    const g = st.game;
+    const box = (body, btn) => '<div class="coach"><span class="cico" aria-hidden="true">'.concat(tileSVG("d1"), "</span><div>").concat(body).concat(btn || "", "</div></div>");
+    if (app.intro) return box("<b>Watch the opening.</b> Dice decide who is East, the dealer's roll picks which wall opens, then everyone is dealt 13 tiles. The dealer gets a 14th.");
+    if (st.phase !== "playing") return "";
+    if (!T.seen.goal) return box(
+      "<b>Your goal:</b> make <b>4 sets + 1 pair</b> (14 tiles). A set is a <b>chow</b> (run of 3 in one suit, like 4-5-6 dots) or a <b>pung</b> (3 identical tiles). Each turn you draw one tile and discard one. This practice round needs <b>0 faan</b>, so any complete hand wins.",
+      '<div class="row" style="margin-top:8px"><button class="gold" data-act="coachOk">Got it</button></div>'
+    );
+    if (g.stage === "claim" && g.claim && g.claim.opts[me] && !g.claim.resp[me]) {
+      const o = g.claim.opts[me], t = MJ.tileName(g.claim.tile);
+      if (o.win) return box("<b>That ".concat(esc(t), " completes your hand!</b> Tap <b>Mahjong!</b> to win off the discard. The discarder pays."));
+      const k = MJ.ki(g.claim.tile), valued = k >= 31 || k - 27 === MJ.seatWind(st, me) || k - 27 === st.round.prevailing;
+      const opts = [];
+      if (o.kong) opts.push("<b>Kong</b> makes four of a kind; you draw a replacement tile from the back of the wall");
+      if (o.pung) opts.push("<b>Pung</b> takes it to make three of a kind with your pair");
+      if (o.chows.length) opts.push("<b>Chow</b> takes it to finish a run with two of your tiles");
+      const advice = valued && (o.pung || o.kong) ? "Suggestion: take it. A ".concat(esc(t), " pung scores a faan.") : "Suggestion: <b>Pass</b> for now. Keeping your hand concealed earns a bonus faan, and early claims make your hand easy to read.";
+      return box("".concat(esc(MJ.nameOf(st, g.claim.from)), " discarded <b>").concat(esc(t), "</b>, and you can claim it. ").concat(opts.join("; "), ". ").concat(advice));
+    }
+    if (g.stage === "discard" && g.turn === me) {
+      const so = MJ.selfOptions(st, me);
+      if (so && so.win) return box("<b>You have a winning hand!</b> Tap <b>Mahjong!</b> to claim it. It's self-drawn, so all three other players pay you.");
+      let extra = "";
+      if (so && so.kongs.length) extra = " You could also declare a <b>kong</b> of ".concat(esc(MJ.tileName(so.kongs[0].t)), ": four alike count as one set, and you draw a replacement tile.");
+      const sug = tutorialSuggest(st, me);
+      const drew = g.drawn ? "You drew <b>".concat(esc(MJ.tileName(g.drawn)), "</b>. ") : "";
+      const sh = MJ.handShanten(st, me, g.hands[me].filter((t, i) => i !== g.hands[me].indexOf(sug)));
+      return box("<b>Your turn.</b> ".concat(drew, "Now discard a tile you don't need: tap it once to select, tap again to throw it.").concat(sug ? " Suggestion: <b>".concat(esc(MJ.tileName(sug)), "</b> (glowing). It fits with your other tiles the least.") : "").concat(sh === 0 ? " After that you will be <b>ready</b>, one tile from winning. The Hand value panel lists the tiles you need." : "").concat(extra));
+    }
+    const last = g.log[g.log.length - 1] || "";
+    const ev = /punged|chowed|konged|revealed/.exec(last);
+    if (ev && !T.seen[ev[0]]) {
+      T.seen[ev[0]] = true;
+      const what = { punged: "claimed a discard to make a <b>pung</b> (three alike). It now sits face-up beside their name for everyone to see.", chowed: "claimed a discard to make a <b>chow</b> (a run of three). Only the next player in turn can chow.", konged: "made a <b>kong</b> (four alike) and drew a replacement from the far end of the wall.", revealed: "drew a <b>flower</b>. Flowers are set aside right away and replaced from the far end of the wall. A flower matching your seat is worth a faan." }[ev[0]];
+      T.evt = { v: st.v, html: box("".concat(esc(last.replace(/ (punged|chowed|konged|revealed).*$/, "").replace(/ (declared|added).*$/, "")), " ").concat(what)) };
+    }
+    if (T.evt && st.v - T.evt.v < 3) return T.evt.html;
+    if (g.turn === me) return box("<b>You discarded.</b> The other players are deciding whether to claim your tile. If nobody does, the next player draws.");
+    return box("<b>".concat(esc(MJ.nameOf(st, g.turn)), "'s turn.</b> ").concat(TIPS[Math.floor((g.discardCount || 0) / 4) % TIPS.length]));
+  }
+  function tutorialSuggest(st, me) {
+    const T = app.tutorial, g = st.game;
+    if (!T || me < 0 || !g || st.phase !== "playing" || g.stage !== "discard" || g.turn !== me) return null;
+    if (!(T.sug && T.sug.v === st.v)) T.sug = { v: st.v, t: MJ.chooseDiscard(st, me) };
+    return T.sug.t;
+  }
+  function explainWinHTML(st) {
+    const r = st.result, me = mySeat();
+    if (!app.tutorial) return "";
+    if (r.draw) return '<div class="coach"><span class="cico" aria-hidden="true">'.concat(tileSVG("d1"), "</span><div><b>Nobody won this time.</b> The wall ran out before anyone finished 4 sets + a pair. That's a draw: no money changes hands and the dealer deals again.</div></div>");
+    const need = 4 - r.melds.length;
+    const d = MJ.decompositions(MJ.counts(r.hand), need)[0];
+    const K = MJ.KIND;
+    let groups = "";
+    if (d) {
+      const tl = (ts) => ts.map((t) => tileHTML(t, "sm")).join("");
+      groups = r.melds.map((m) => '<span class="grp"><span class="meld">'.concat(tl(m.tiles), "</span><small>").concat(m.type, " (claimed)</small></span>")).join("") + d.sets.map((s2) => '<span class="grp"><span class="meld">'.concat(tl(s2.type === "pung" ? [K[s2.k], K[s2.k], K[s2.k]] : [K[s2.k], K[s2.k + 1], K[s2.k + 2]]), "</span><small>").concat(s2.type, "</small></span>")).join("") + '<span class="grp"><span class="meld">'.concat(tl([K[d.pair], K[d.pair]]), "</span><small>pair</small></span>");
+    }
+    const who = r.winner === me ? "You" : esc(MJ.nameOf(st, r.winner));
+    const s = st.settings;
+    const items = r.items.map((i) => "<li><b>".concat(esc(i[0]), " +").concat(i[1], "</b>").concat(whyFaan(i[0]) ? ": " + esc(whyFaan(i[0])) : "", "</li>")).join("") + r.limits.map((l) => "<li><b>".concat(esc(l), "</b>: a limit hand, worth the maximum</li>")).join("");
+    const pay = r.selfDrawn ? "It was <b>self-drawn</b>, so each of the other three pays half: ".concat(fmtPts(r.points / 2), " points (").concat(fmtMoney(r.points / 2 * s.perPoint), ") each.") : s.payMode === "full" ? "It was won off <b>".concat(esc(MJ.nameOf(st, r.from)), "'s discard</b>, and at this table the discarder pays it all: ").concat(fmtPts(r.points), " points (").concat(fmtMoney(r.points * s.perPoint), ").") : "It was won off <b>".concat(esc(MJ.nameOf(st, r.from)), "'s discard</b>: they pay half, and the other two pay a quarter each.");
+    return '<div class="coach expl"><span class="cico" aria-hidden="true">'.concat(tileSVG("d1"), "</span><div>\n    <b>How ").concat(who, " won:</b> the 14 tiles split into 4 sets and a pair.\n    ").concat(groups ? '<div class="grps">'.concat(groups, "</div>") : "", "\n    <b>Scoring:</b> each special feature adds faan.<ul>").concat(items, "</ul>\n    That's <b>").concat(r.faan, " faan</b>, which the ").concat(s.table === "full" ? "full" : "half", "-spicy table turns into <b>").concat(fmtPts(r.points), " points</b>. ").concat(pay, " Money is points × ").concat(esc(s.currency)).concat(s.perPoint, ".\n  </div></div>");
+  }
   function startLocal() {
     const name = readName();
     if (!name) return;
@@ -2348,10 +2591,11 @@ if (typeof module !== "undefined") module.exports = MJ;
       }
     }
     renderModal();
+    drawTour();
   }
   function homeHTML() {
     const hash = (location.hash || "").slice(1).toUpperCase();
-    return '<section class="home">\n    <div class="fan">'.concat(["d1", "w1", "m8", "p5", "s1", "d2"].map((t) => tileHTML(t)).join(""), '</div>\n    <div><h1>Mahjong Night</h1><p class="sub">Hong Kong rules for the family table, wherever everyone is. One person creates a room, everyone else joins with the 4-letter code.</p></div>\n    <label for="nm">Your name<input id="nm" maxlength="18" autocomplete="nickname" value="').concat(esc(prefs.name), '" placeholder="e.g. Grandma"></label>\n    <button class="primary" data-act="create">Create a room</button>\n    <div class="join"><input id="code" maxlength="4" placeholder="CODE" autocapitalize="characters" aria-label="Room code" value="').concat(esc(/^[A-Z]{4}$/.test(hash) ? hash : ""), '"><button class="gold" data-act="join">Join</button></div>\n    ').concat(prefs.lastRoom && prefs.lastRoom !== "PRACTICE" ? '<button data-act="rejoin">Rejoin room '.concat(esc(prefs.lastRoom), "</button>") : "", '\n    <button data-act="local">Practice offline against 3 bots</button>\n    ').concat(app.busy ? '<p class="note"><b>'.concat(esc(app.busy), "</b></p>") : "", '\n    <p class="note">').concat(NET === "relay" ? "Send everyone this website link and your room code — no accounts needed. The person who creates the room is the host: keep their screen on and the page open while you play (a computer is best). Empty seats are filled by bots." : app.dbReady ? app.db ? "Everyone needs this page and must be signed in to Claude with permission to edit it (share it from the Share button, not view-only). Empty seats are filled by bots." : "Online rooms are unavailable here — you need to be signed in to Claude on this page. Practice mode still works." : "Connecting…", "</p>\n  </section>");
+    return '<section class="home">\n    <div class="fan">'.concat(["d1", "w1", "m8", "p5", "s1", "d2"].map((t) => tileHTML(t)).join(""), '</div>\n    <div><h1>Mahjong Night</h1><p class="sub">Hong Kong rules for the family table, wherever everyone is. One person creates a room, everyone else joins with the 4-letter code.</p></div>\n    <label for="nm">Your name<input id="nm" maxlength="18" autocomplete="nickname" value="').concat(esc(prefs.name), '" placeholder="e.g. Grandma"></label>\n    <button class="gold" data-act="tour">New here? Take the tutorial</button>\n    <button class="primary" data-act="create">Create a room</button>\n    <div class="join"><input id="code" maxlength="4" placeholder="CODE" autocapitalize="characters" aria-label="Room code" value="').concat(esc(/^[A-Z]{4}$/.test(hash) ? hash : ""), '"><button class="gold" data-act="join">Join</button></div>\n    ').concat(prefs.lastRoom && prefs.lastRoom !== "PRACTICE" ? '<button data-act="rejoin">Rejoin room '.concat(esc(prefs.lastRoom), "</button>") : "", '\n    <button data-act="local">Practice offline against 3 bots</button>\n    ').concat(app.busy ? '<p class="note"><b>'.concat(esc(app.busy), "</b></p>") : "", '\n    <p class="note">').concat(NET === "relay" ? "Send everyone this website link and your room code — no accounts needed. The person who creates the room is the host: keep their screen on and the page open while you play (a computer is best). Empty seats are filled by bots." : app.dbReady ? app.db ? "Everyone needs this page and must be signed in to Claude with permission to edit it (share it from the Share button, not view-only). Empty seats are filled by bots." : "Online rooms are unavailable here — you need to be signed in to Claude on this page. Practice mode still works." : "Connecting…", "</p>\n  </section>");
   }
   const WIND_CH = ["E", "S", "W", "N"];
   function payoutRows(s) {
@@ -2366,7 +2610,7 @@ if (typeof module !== "undefined") module.exports = MJ;
     const opt = (key, val, label) => '<button data-act="set" data-k="'.concat(key, '" data-v="').concat(val, '" aria-pressed="').concat(String(s[key]) === String(val), '" ').concat(h ? "" : "disabled", ">").concat(label, "</button>");
     const humans = st.seats.filter(Boolean).length;
     const me = mySeat();
-    return '<section class="lobby">\n    <div class="card">\n      '.concat(app.mode === "online" ? '<p class="note" style="margin:0 0 4px">Room code</p><div class="row"><span class="code">'.concat(esc(st.code), '</span><button data-act="copy">Copy code</button></div>\n      <p class="note">').concat(NET === "relay" ? "Everyone opens this website, types their name and this code. " + (isHost() ? "You are the host — keep this page open and on screen during the game." : "") : "Everyone opens this page, signs in to Claude, enters their name and this code.", "</p>") : '<h2>Practice table</h2><p class="note">Just you and three bots. Nothing is saved.</p>', '\n      <h2 style="margin-top:14px">Seats</h2>\n      ').concat(seats, '\n      <p class="note">Seat order is turn order. A dice roll at the start decides who is East and deals first.</p>\n      ').concat(me < 0 ? '<p class="note">Joining…</p>' : "", '\n      <div class="row" style="margin-top:10px">\n        ').concat(h ? '<button class="primary" data-act="start">Start game'.concat(humans < 4 ? " · " + (4 - humans) + " bot" + (4 - humans > 1 ? "s" : "") : "", "</button>") : '<span class="note">Waiting for the host to start…</span>', '\n        <button data-act="leave">Leave</button>\n      </div>\n    </div>\n    <div class="card">\n      <h2>Table stakes ').concat(h ? "" : '<span class="note">(set by host)</span>', '</h2>\n      <div class="set"><span>Play money per point</span>\n        <div class="row"><select id="currency" aria-label="Currency" ').concat(h ? "" : "disabled", ">").concat(["$", "£", "€", "¥", "HK$", "🪙"].map((c) => "<option ".concat(c === s.currency ? "selected" : "", ">").concat(c, "</option>")).join(""), '</select>\n        <input id="perPoint" type="number" inputmode="decimal" min="0" step="0.05" value="').concat(s.perPoint, '" style="width:120px" aria-label="Amount per point" ').concat(h ? "" : "disabled", '></div></div>\n      <div class="set"><span>Minimum faan to win</span><div class="opts">').concat(opt("minFaan", 0, "0 (any hand)")).concat(opt("minFaan", 1, "1")).concat(opt("minFaan", 3, "3 (classic)"), '</div></div>\n      <div class="set"><span>Faan limit (max hand)</span><div class="opts">').concat(opt("maxFaan", 8, "8")).concat(opt("maxFaan", 10, "10")).concat(opt("maxFaan", 13, "13"), '</div></div>\n      <div class="set"><span>Payout table</span><div class="opts">').concat(opt("table", "half", "Half-spicy 半辣")).concat(opt("table", "full", "Full-spicy 全辣"), '</div></div>\n      <div class="set"><span>Who pays on a discard win</span><div class="opts">').concat(opt("payMode", "full", "Discarder pays all")).concat(opt("payMode", "half", "Shared: discarder ½, others ¼"), '</div></div>\n      <div class="set"><span>Game length</span><div class="opts">').concat(opt("rounds", 1, "East round")).concat(opt("rounds", 2, "East + South")).concat(opt("rounds", 4, "Full 4 winds")).concat(opt("rounds", 0, "Until we stop"), '</div></div>\n      <table class="pay"><thead><tr><th>Hand</th><th>Points</th><th>Discard win</th><th>Self-drawn</th></tr></thead><tbody>').concat(payoutRows(s), '</tbody></table>\n      <p class="note">Self-drawn wins: each of the other three pays half the points.</p>\n    </div>\n  </section>');
+    return '<section class="lobby">\n    <div class="card">\n      '.concat(app.mode === "online" ? '<p class="note" style="margin:0 0 4px">Room code</p><div class="row"><span class="code">'.concat(esc(st.code), '</span><button data-act="copy">Copy code</button></div>\n      <p class="note">').concat(NET === "relay" ? "Everyone opens this website, types their name and this code. " + (isHost() ? "You are the host — keep this page open and on screen during the game." : "") : "Everyone opens this page, signs in to Claude, enters their name and this code.", "</p>") : '<h2>Practice table</h2><p class="note">Just you and three bots. Nothing is saved.</p>', '\n      <div data-tour="seats"><h2 style="margin-top:14px">Seats</h2>\n      ').concat(seats, '</div>\n      <p class="note">Seat order is turn order. A dice roll at the start decides who is East and deals first.</p>\n      ').concat(me < 0 ? '<p class="note">Joining…</p>' : "", '\n      <div class="row" style="margin-top:10px">\n        ').concat(h ? '<button class="primary" data-act="start">Start game'.concat(humans < 4 ? " · " + (4 - humans) + " bot" + (4 - humans > 1 ? "s" : "") : "", "</button>") : '<span class="note">Waiting for the host to start…</span>', '\n        <button data-act="leave">Leave</button>\n      </div>\n    </div>\n    <div class="card">\n      <h2>Table stakes ').concat(h ? "" : '<span class="note">(set by host)</span>', '</h2>\n      <div class="set" data-tour="money"><span>Play money per point</span>\n        <div class="row"><select id="currency" aria-label="Currency" ').concat(h ? "" : "disabled", ">").concat(["$", "£", "€", "¥", "HK$", "🪙"].map((c) => "<option ".concat(c === s.currency ? "selected" : "", ">").concat(c, "</option>")).join(""), '</select>\n        <input id="perPoint" type="number" inputmode="decimal" min="0" step="0.05" value="').concat(s.perPoint, '" style="width:120px" aria-label="Amount per point" ').concat(h ? "" : "disabled", '></div></div>\n      <div class="set" data-tour="minFaan"><span>Minimum faan to win</span><div class="opts">').concat(opt("minFaan", 0, "0 (any hand)")).concat(opt("minFaan", 1, "1")).concat(opt("minFaan", 3, "3 (classic)"), '</div></div>\n      <div class="set" data-tour="maxFaan"><span>Faan limit (max hand)</span><div class="opts">').concat(opt("maxFaan", 8, "8")).concat(opt("maxFaan", 10, "10")).concat(opt("maxFaan", 13, "13"), '</div></div>\n      <div class="set" data-tour="table"><span>Payout table</span><div class="opts">').concat(opt("table", "half", "Half-spicy 半辣")).concat(opt("table", "full", "Full-spicy 全辣"), '</div></div>\n      <div class="set" data-tour="payMode"><span>Who pays on a discard win</span><div class="opts">').concat(opt("payMode", "full", "Discarder pays all")).concat(opt("payMode", "half", "Shared: discarder ½, others ¼"), '</div></div>\n      <div class="set" data-tour="rounds"><span>Game length</span><div class="opts">').concat(opt("rounds", 1, "East round")).concat(opt("rounds", 2, "East + South")).concat(opt("rounds", 4, "Full 4 winds")).concat(opt("rounds", 0, "Until we stop"), '</div></div>\n      <table class="pay"><thead><tr><th>Hand</th><th>Points</th><th>Discard win</th><th>Self-drawn</th></tr></thead><tbody>').concat(payoutRows(s), '</tbody></table>\n      <p class="note">Self-drawn wins: each of the other three pays half the points.</p>\n    </div>\n  </section>');
   }
   function relSeats(me) {
     const b = me < 0 ? 0 : me;
@@ -2714,7 +2958,7 @@ if (typeof module !== "undefined") module.exports = MJ;
     const info = '<div class="info"><span><b>'.concat(MJ.WIND_NAMES[st.round.prevailing], "</b> round</span><span>Hand <b>").concat(st.round.handNo, "</b>").concat(st.round.streak ? " · dealer repeat " + st.round.streak : "", "</span><span>Wall <b>").concat(g ? app.intro ? 144 - app.intro.front - app.intro.back : g.wall.length : 0, "</b></span>\n    <span>").concat(esc(st.settings.currency)).concat(st.settings.perPoint, "/pt · min ").concat(st.settings.minFaan, ' faan</span>\n    <button data-act="scores" style="min-height:34px;font-size:13px;margin-left:auto">Scores</button>').concat(isHost() ? '<button data-act="endGame" style="min-height:34px;font-size:13px">End game</button>' : app.mode === "online" ? '<button data-act="leaveGame" style="min-height:34px;font-size:13px">Leave</button>' : "", "</div>");
     const arena = '<div class="arena">'.concat(oppHTML(st, R2.across, "across the table", "p-top")).concat(oppHTML(st, R2.left, "on your left", "p-left side")).concat(boardHTML(st, me)).concat(oppHTML(st, R2.right, "on your right", "p-right side"), "</div>");
     const log = g ? '<div class="log" aria-live="polite">'.concat(g.log.slice(-2).map(esc).join(" · "), "</div>") : "";
-    return '<section class="table">\n    '.concat(NET === "relay" && app.mode === "online" && !isHost() && (app.hostOnline === false || app.relayOk === false) ? '<div class="banner"><span>'.concat(app.relayOk === false ? "Reconnecting…" : "The host has stepped away — the game continues when they reopen it.", "</span></div>") : "", "\n    ").concat(NET === "relay" && app.mode === "online" && isHost() && app.relayOk === false ? '<div class="banner"><span>Reconnecting to the game server…</span></div>' : "", "\n    ").concat(host_off ? '<div class="banner"><span>The host\'s browser seems to be away. Anyone can pick up hosting and the game continues.</span><button class="gold" data-act="takeover">Take over hosting</button></div>' : "", "\n    ").concat(info).concat(arena).concat(log, "\n    ").concat(actionBarHTML(st, me), "\n    ").concat(me >= 0 ? mineHTML(st, me) : watchHTML(st), "\n  </section>");
+    return '<section class="table">\n    '.concat(NET === "relay" && app.mode === "online" && !isHost() && (app.hostOnline === false || app.relayOk === false) ? '<div class="banner"><span>'.concat(app.relayOk === false ? "Reconnecting…" : "The host has stepped away — the game continues when they reopen it.", "</span></div>") : "", "\n    ").concat(NET === "relay" && app.mode === "online" && isHost() && app.relayOk === false ? '<div class="banner"><span>Reconnecting to the game server…</span></div>' : "", "\n    ").concat(host_off ? '<div class="banner"><span>The host\'s browser seems to be away. Anyone can pick up hosting and the game continues.</span><button class="gold" data-act="takeover">Take over hosting</button></div>' : "", "\n    ").concat(info).concat(arena).concat(log, "\n    ").concat(coachHTML(st, me), "\n    ").concat(actionBarHTML(st, me), "\n    ").concat(me >= 0 ? mineHTML(st, me) : watchHTML(st), "\n  </section>");
   }
   function watchHTML(st) {
     const open = st.seats.map((p, i) => i).filter((i) => st.seats[i] && (st.seats[i].bot || st.seats[i].auto));
@@ -2769,7 +3013,8 @@ if (typeof module !== "undefined") module.exports = MJ;
       const fl = g.flowers[me].slice(0, I.flw[me]);
       return '<div class="mine"><div class="row" style="justify-content:space-between"><span>'.concat(seatTag(st, me), " <b>").concat(esc(st.seats[me].name), '</b> <span class="note">(you)</span></span><span class="money ').concat(moneyCls(st.balances[me]), '"><b>').concat(fmtMoney(st.balances[me], true), "</b></span></div>\n      ").concat(fl.length ? '<div class="row" style="gap:4px">'.concat(fl.map((t) => tileHTML(t, "sm")).join(""), "</div>") : "", '\n      <div class="hand ').concat(prefs.size === "l" ? "wrap" : "", '">').concat(shown.map((t) => tileHTML(t)).join("") || '<span class="note">Your tiles are on the way…</span>', "</div></div>");
     }
-    const tiles = hand.map((t, i) => tileHTML(t, (app.sel && app.sel.i === i ? "sel" : "") + (drawnLast && i === hand.length - 1 ? " gapl" : ""), 'data-act="tile" data-i="'.concat(i, '"'))).join("");
+    const sug = tutorialSuggest(st, me), sugI = sug ? hand.lastIndexOf(sug) : -1;
+    const tiles = hand.map((t, i) => tileHTML(t, (app.sel && app.sel.i === i ? "sel" : "") + (i === sugI ? " hint" : "") + (drawnLast && i === hand.length - 1 ? " gapl" : ""), 'data-act="tile" data-i="'.concat(i, '"'))).join("");
     const exposed = g.melds[me].length || g.flowers[me].length ? '<div class="row" style="gap:4px">'.concat(g.melds[me].map((m) => meldHTML(m, "sm")).join("")).concat(g.flowers[me].map((t) => tileHTML(t, "sm")).join(""), "</div>") : "";
     return '<div class="mine">\n    <div class="row" style="justify-content:space-between"><span>'.concat(seatTag(st, me), " <b>").concat(esc(st.seats[me].name), '</b> <span class="note">(you)</span></span><span class="money ').concat(moneyCls(st.balances[me]), '"><b>').concat(fmtMoney(st.balances[me], true), "</b></span></div>\n    ").concat(exposed, '\n    <div class="hand ').concat(prefs.size === "l" ? "wrap" : "", '">').concat(tiles, "</div>\n    ").concat(meterHTML(st, me), "\n  </div>");
   }
@@ -2876,7 +3121,7 @@ if (typeof module !== "undefined") module.exports = MJ;
     const others = g ? [0, 1, 2, 3].filter((s) => s !== me && (r.draw || s !== r.winner)) : [];
     const everyone = others.length && others.every((s) => g.hands[s].every((t) => t !== "?")) ? '<details class="all"><summary>Everyone\'s hands</summary>'.concat(others.map((s) => '<div class="yours"><span class="note">'.concat(esc(MJ.nameOf(st, s)), "</span>").concat(handOf(s), "</div>")).join(""), "</details>") : "";
     const xfer = st.seats.map((p, i) => "<div><span>".concat(esc(p.name)).concat(i === me ? " (you)" : "", '</span><span class="money ').concat(moneyCls(r.deltas[i]), '">').concat(r.deltas[i] ? fmtMoney(r.deltas[i], true) : "—", '</span><span class="money ').concat(moneyCls(st.balances[i]), '">').concat(fmtMoney(st.balances[i], true), "</span></div>")).join("");
-    return '<div class="res-h">'.concat(head, "</div>").concat(detail).concat(mine).concat(everyone, '\n    <div class="xfer"><div class="note"><span>Player</span><span>This hand</span><span>Total</span></div>').concat(xfer, '</div>\n    <div class="row">').concat(me >= 0 ? '<button class="primary" data-act="next" '.concat(busy ? "disabled" : "", ">Deal next hand</button>") : '<span class="note">Waiting for the next deal…</span>', '<button data-act="peek">Look at the table</button>').concat(isHost() ? '<button data-act="endGame">End game</button>' : "", "</div>");
+    return '<div class="res-h">'.concat(head, "</div>").concat(detail).concat(explainWinHTML(st)).concat(mine).concat(everyone, '\n    <div class="xfer"><div class="note"><span>Player</span><span>This hand</span><span>Total</span></div>').concat(xfer, '</div>\n    <div class="row">').concat(me >= 0 ? '<button class="primary" data-act="next" '.concat(busy ? "disabled" : "", ">Deal next hand</button>") : '<span class="note">Waiting for the next deal…</span>', '<button data-act="peek">Look at the table</button>').concat(app.tutorial ? '<button class="gold" data-act="tutDone">Finish tutorial</button>' : isHost() ? '<button data-act="endGame">End game</button>' : "", "</div>");
   }
   function gameOverHTML(st) {
     const order = [0, 1, 2, 3].sort((a, b) => st.balances[b] - st.balances[a]);
@@ -3069,6 +3314,23 @@ if (typeof module !== "undefined") module.exports = MJ;
         return render();
       case "skipDeal":
         return endIntro();
+      case "tour":
+        return startTour();
+      case "tourNext":
+        return tourGo(Math.min(app.tour.i + 1, TOUR.length - 1));
+      case "tourBack":
+        return tourGo(app.tour.i - 1);
+      case "tourEnd":
+        return endTour();
+      case "tutRound":
+        return startTutorialRound();
+      case "coachOk":
+        if (app.tutorial) app.tutorial.seen.goal = true;
+        return render();
+      case "tutDone":
+        app.tutorial = null;
+        cleanup();
+        return render();
       case "close":
         app.modal = null;
         return render();
